@@ -115,13 +115,19 @@ function softWrong(){ tone(233,0,.22,'triangle',0.12); }
 function tickSound(i){ tone(660 + i*90, 0, .08, 'sine', 0.12); }
 
 function speak(text){
-  if(!useTTS) return;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang='zh-CN'; u.rate=0.9; u.pitch=1.1;
-  const vs = speechSynthesis.getVoices();
-  const v = vs.find(x=>/^zh[-_]CN/i.test(x.lang)) || vs.find(x=>x.lang && x.lang.indexOf('zh')===0);
-  if(v) u.voice=v;
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  if(!useTTS || !text) return Promise.resolve();
+  return new Promise(res=>{
+    let done=false;
+    const fin=()=>{ if(!done){ done=true; res(); } };
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang='zh-CN'; u.rate=0.9; u.pitch=1.1;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find(x=>/^zh[-_]CN/i.test(x.lang)) || vs.find(x=>x.lang && x.lang.indexOf('zh')===0);
+    if(v) u.voice=v;
+    u.onend=fin; u.onerror=fin;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    setTimeout(fin, 2200 + text.length*300); /* 兜底：语音卡住也放行 */
+  });
 }
 
 function confettiRain(){
@@ -227,19 +233,19 @@ function pick(btn, chosen){
     answered=true; correctCount++;
     btn.classList.add('ok'); 
     document.getElementById('starsLine').textContent='⭐'.repeat(correctCount);
-    let msg='答对啦！', up=false;
+    let msg='答对啦！', up=false, spoken;
     streak++;
     if(streak%3===0 && level<3){
       level++; maxLevel=Math.max(maxLevel,level); up=true;
       msg=`🚀 升级啦 → ${LEVELS[level].name}！`;
       document.getElementById('lvlBadge').textContent = LEVELS[level].badge;
       document.getElementById('lvlBadge').classList.add('up');
-      fanfare(); speak(`答对啦，升级！${LEVELS[level].name}`);
+      fanfare(); spoken = speak(`答对啦，升级！${LEVELS[level].name}`);
     } else {
-      cheer(); speak('答对啦');
+      cheer(); spoken = speak('答对啦');
     }
     document.getElementById('msg').textContent = msg;
-    setTimeout(()=>{ idx++; if(idx>=TOTAL) finish(); else renderRound(); }, up?1800:1100);
+    spoken.then(()=>setTimeout(()=>{ idx++; if(idx>=TOTAL) finish(); else renderRound(); }, 400));
   } else {
     answered=false; streak=0;
     btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');

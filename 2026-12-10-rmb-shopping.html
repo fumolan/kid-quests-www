@@ -131,13 +131,19 @@ function coinTick(){ tone(1047,0,.08,'triangle',.15); }                    /* �
 function softWrong(){ tone(233,0,.22,'triangle',.12); }
 
 function speak(text){
-  if (!useTTS || !text) return;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'zh-CN'; u.rate = 0.75; u.pitch = 1.05;
-  const vs = speechSynthesis.getVoices();
-  const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
-  if (v) u.voice = v;
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  if (!useTTS || !text) return Promise.resolve();
+  return new Promise(res=>{
+    let done=false;
+    const fin=()=>{ if(!done){ done=true; res(); } };
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN'; u.rate = 0.75; u.pitch = 1.05;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
+    if (v) u.voice = v;
+    u.onend=fin; u.onerror=fin;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    setTimeout(fin, 2200 + text.length*300); /* 兜底：语音卡住也放行 */
+  });
 }
 
 function confettiRain(){
@@ -320,9 +326,8 @@ function pickBill(btn, chosen){
   } else {
     btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
     softWrong();
-    if (current.kind === 'find') speak(`再听一次哦，请找出${nmOf(current.v)}`);
-    else speak(`再看看哦，${current.item.zh}要${fmt(current.item.price)}`);
-    setTimeout(() => speak(current.replay), 1500);
+    const again = current.kind === 'find' ? speak(`再听一次哦，请找出${nmOf(current.v)}`) : speak(`再看看哦，${current.item.zh}要${fmt(current.item.price)}`);
+    again.then(() => setTimeout(() => speak(current.replay), 400));
   }
 }
 
@@ -371,9 +376,8 @@ function winRound(btn){
   else cashDing();
   document.getElementById('caption').textContent = cap;
   document.getElementById('starsLine').textContent = '⭐'.repeat(idx + 1);
-  speak(say);
+  speak(say).then(() => setTimeout(() => { idx++; if (idx >= TOTAL) finish(); else renderRound(); }, 400));
   if (btn) setTimeout(cheer, 420);
-  setTimeout(() => { idx++; if (idx >= TOTAL) finish(); else renderRound(); }, 1900);
 }
 
 function finish(){

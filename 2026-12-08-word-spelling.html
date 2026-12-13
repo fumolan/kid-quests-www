@@ -122,13 +122,20 @@ function pickVoice(lang){
   return vs.find(x=>x.lang && x.lang.toLowerCase().indexOf(lang.slice(0,2).toLowerCase())===0);
 }
 function speakSeq(pairs){
-  if(!useTTS) return;
+  if(!useTTS) return Promise.resolve();
   speechSynthesis.cancel();
-  pairs.forEach(([t,l])=>{
-    const u = new SpeechSynthesisUtterance(t);
-    u.lang = l || 'zh-CN'; u.rate = (l==='en-US') ? 0.75 : 0.95; u.pitch = 1.1;
-    const v = pickVoice(u.lang); if(v) u.voice = v;
-    speechSynthesis.speak(u);
+  const all = pairs.map(p=>p[0]).join(' ');
+  return new Promise(res=>{
+    let done=false;
+    const fin=()=>{ if(!done){ done=true; res(); } };
+    pairs.forEach(([t,l],i)=>{
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = l || 'zh-CN'; u.rate = (l==='en-US') ? 0.75 : 0.95; u.pitch = 1.1;
+      const v = pickVoice(u.lang); if(v) u.voice = v;
+      if(i===pairs.length-1){ u.onend=fin; u.onerror=fin; }
+      speechSynthesis.speak(u);
+    });
+    setTimeout(fin, 3000 + all.length*300); /* 兜底：语音卡住也放行 */
   });
 }
 function spellText(word){ return word.split('').join(' - '); }
@@ -214,9 +221,9 @@ function handleLetter(ch, btn){
     if(current.next >= current.blanks.length){
       cheer();
       document.getElementById('msg').textContent = `🎉 ${w} 拼对啦！`;
-      speakSeq([['Great! '+spellText(w)+'. '+w+'!','en-US']]);
       document.getElementById('starsLine').textContent='⭐'.repeat(idx+1);
-      setTimeout(()=>{ idx++; if(idx>=TOTAL) finish(); else renderRound(); }, 1800);
+      speakSeq([['Great! '+spellText(w)+'. '+w+'!','en-US']])
+        .then(()=>setTimeout(()=>{ idx++; if(idx>=TOTAL) finish(); else renderRound(); }, 400));
     } else {
       document.getElementById('msg').textContent = '漂亮！继续补下一个～';
       setTimeout(renderLetters, 300);

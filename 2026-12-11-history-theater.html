@@ -363,8 +363,7 @@ function pick(btn, o){
     document.getElementById('msg').textContent = '⭐ ' + L.praise;
     document.getElementById('starsLine').textContent = '⭐'.repeat(idx + 1);
     renderCards();
-    speak('答对啦！' + L.praise);
-    setTimeout(() => showPhase('collect'), 1900);
+    speak('答对啦！' + L.praise, () => showPhase('collect'));
   } else {
     wrongCount++;
     btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');

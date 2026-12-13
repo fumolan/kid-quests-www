@@ -161,13 +161,19 @@ function cheer(){ tone(523,0,.14); tone(659,.13,.14); tone(784,.26,.22); }
 function softWrong(){ tone(233,0,.22,'triangle',0.12); }
 
 function speak(text){
-  if (!useTTS || !text) return;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'zh-CN'; u.rate = 0.85; u.pitch = 1.1;
-  const vs = speechSynthesis.getVoices();
-  const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
-  if (v) u.voice = v;
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  if (!useTTS || !text) return Promise.resolve();
+  return new Promise(res=>{
+    let done=false;
+    const fin=()=>{ if(!done){ done=true; res(); } };
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN'; u.rate = 0.85; u.pitch = 1.1;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
+    if (v) u.voice = v;
+    u.onend=fin; u.onerror=fin;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    setTimeout(fin, 2200 + text.length*300); /* 兜底：语音卡住也放行 */
+  });
 }
 
 function confettiRain(){
@@ -266,8 +272,7 @@ function pick(btn, o){
     confettiRain();
     document.getElementById('msg').textContent = '⭐ ' + L.praise;
     document.getElementById('starsLine').textContent = '⭐'.repeat(idx + 1);
-    speak('答对啦！' + L.praise);
-    setTimeout(() => { document.getElementById('msg').textContent = ''; showPhase('tip'); }, 1900);
+    speak('答对啦！' + L.praise).then(() => { document.getElementById('msg').textContent = ''; showPhase('tip'); });
   } else {
     wrongCount++;
     btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');

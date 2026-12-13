@@ -90,13 +90,19 @@ function cheer(){ tone(523,0,.14); tone(659,.13,.14); tone(784,.26,.22); }
 function softWrong(){ tone(233,0,.22,'triangle',0.12); }
 
 function speak(word){
-  if(!useTTS){ const w=document.getElementById('wordFallback'); w.textContent=word.toUpperCase(); w.classList.remove('hidden'); return; }
-  const u = new SpeechSynthesisUtterance(word);
-  u.lang='en-US'; u.rate=0.75; u.pitch=1.1;
-  const vs = speechSynthesis.getVoices();
-  const v = vs.find(x=>/^en[-_]US/i.test(x.lang)) || vs.find(x=>x.lang && x.lang.indexOf('en')===0);
-  if(v) u.voice=v;
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  if(!useTTS){ const w=document.getElementById('wordFallback'); w.textContent=word.toUpperCase(); w.classList.remove('hidden'); return Promise.resolve(); }
+  return new Promise(res=>{
+    let done=false;
+    const fin=()=>{ if(!done){ done=true; res(); } };
+    const u = new SpeechSynthesisUtterance(word);
+    u.lang='en-US'; u.rate=0.75; u.pitch=1.1;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find(x=>/^en[-_]US/i.test(x.lang)) || vs.find(x=>x.lang && x.lang.indexOf('en')===0);
+    if(v) u.voice=v;
+    u.onend=fin; u.onerror=fin;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    setTimeout(fin, 2200 + word.length*300); /* 兜底：语音卡住也放行 */
+  });
 }
 
 function confettiRain(){
@@ -146,7 +152,8 @@ function pick(btn, chosen, correct){
     answered=true;
     btn.classList.add('ok'); cheer();
     document.getElementById('starsLine').textContent='⭐'.repeat(idx+1);
-    setTimeout(()=>{ idx++; if(idx>=deck.length) finish(); else renderRound(); }, 1000);
+    speak(`Yes! ${chosen.en}!`)
+      .then(()=>setTimeout(()=>{ idx++; if(idx>=deck.length) finish(); else renderRound(); }, 400));
   } else {
     btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
     softWrong();

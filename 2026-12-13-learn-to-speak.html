@@ -138,15 +138,20 @@ function softWrong(){ tone(233,0,.22,'triangle',.12); }
 function speak(text){
   const hear = document.getElementById('hearBtn');
   hear.classList.remove('talking');
-  if (!useTTS || !text) return;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'zh-CN'; u.rate = 0.75; u.pitch = 1.05;
-  const vs = speechSynthesis.getVoices();
-  const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
-  if (v) u.voice = v;
-  u.onstart = () => hear.classList.add('talking');
-  u.onend = () => hear.classList.remove('talking');
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  if (!useTTS || !text) return Promise.resolve();
+  return new Promise(res=>{
+    let done=false;
+    const fin=()=>{ hear.classList.remove('talking'); if(!done){ done=true; res(); } };
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN'; u.rate = 0.75; u.pitch = 1.05;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
+    if (v) u.voice = v;
+    u.onstart = () => hear.classList.add('talking');
+    u.onend = fin; u.onerror = fin;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    setTimeout(fin, 2200 + text.length*300); /* 兜底：语音卡住也放行 */
+  });
 }
 
 function confettiRain(){
@@ -254,8 +259,7 @@ function pickPhrase(btn, w){
   } else {
     btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
     softWrong();
-    speak(`这是“${w}”，再想一想哦`);
-    setTimeout(() => speak(current.replay), 2300);
+    speak(`这是“${w}”，再想一想哦`).then(() => setTimeout(() => speak(current.replay), 400));
   }
 }
 
@@ -277,8 +281,7 @@ function tapWord(btn, w){
   } else {
     btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
     softWrong();
-    speak('顺序再想一想哦');
-    setTimeout(() => speak(current.replay), 1500);
+    speak('顺序再想一想哦').then(() => setTimeout(() => speak(current.replay), 400));
   }
 }
 
@@ -291,8 +294,7 @@ function pickScene(btn, c){
   } else {
     btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
     softWrong();
-    speak('不对哦，再听一遍');
-    setTimeout(() => speak(current.replay), 1500);
+    speak('不对哦，再听一遍').then(() => setTimeout(() => speak(current.replay), 400));
   }
 }
 
@@ -300,8 +302,7 @@ function winRound(cap, say){
   cheer();
   document.getElementById('caption').textContent = cap;
   document.getElementById('starsLine').textContent = '⭐'.repeat(idx + 1);
-  speak(say);
-  setTimeout(() => { idx++; if (idx >= TOTAL) finish(); else renderRound(); }, 2600);
+  speak(say).then(() => setTimeout(() => { idx++; if (idx >= TOTAL) finish(); else renderRound(); }, 400));
 }
 
 function finish(){

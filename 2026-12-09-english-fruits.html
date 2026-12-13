@@ -128,13 +128,19 @@ function softWrong(){ tone(233,0,.22,'triangle',0.12); }
 
 /* 按评测要求：全程用中文语音（zh-CN），英文单词由中文语音朗读 */
 function speak(text, rate){
-  if (!useTTS || !text) return;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'zh-CN'; u.rate = rate || 0.8; u.pitch = 1.05;
-  const vs = speechSynthesis.getVoices();
-  const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
-  if (v) u.voice = v;
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  if (!useTTS || !text) return Promise.resolve();
+  return new Promise(res=>{
+    let done=false;
+    const fin=()=>{ if(!done){ done=true; res(); } };
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN'; u.rate = rate || 0.8; u.pitch = 1.05;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
+    if (v) u.voice = v;
+    u.onend=fin; u.onerror=fin;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    setTimeout(fin, 2200 + text.length*300); /* 兜底：语音卡住也放行 */
+  });
 }
 
 function confettiRain(n){
@@ -193,15 +199,13 @@ function pick(btn, emoji){
     cheer();
     document.getElementById('starsLine').textContent = '⭐'.repeat(idx + 1);
     document.getElementById('msg').textContent = `答对啦！${it.en} = ${it.zh}！`;
-    speak(`答对啦！${it.en}！${it.zh}！Great job!`, 0.8);
     confettiRain(12);
-    setTimeout(() => showCard(it), 1000);
+    speak(`答对啦！${it.en}！${it.zh}！Great job!`, 0.8).then(() => setTimeout(() => showCard(it), 400));
   } else {
     btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
     softWrong();
     document.getElementById('msg').textContent = '没关系，再听一次～ 💪';
-    speak('没关系，再听一次哦', 0.85);
-    setTimeout(() => speak(it.en, 0.7), 1600);
+    speak('没关系，再听一次哦', 0.85).then(() => setTimeout(() => speak(it.en, 0.7), 400));
   }
 }
 
