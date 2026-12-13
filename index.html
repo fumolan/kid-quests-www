@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>🎮 游戏小屋 · 学习游戏库</title>
+<style>
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  body { margin:0; min-height:100vh; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:linear-gradient(160deg,#e7f5ff 0%,#f3f0ff 45%,#fff3bf 100%); color:#333; }
+  .wrap { max-width:960px; margin:0 auto; padding:26px 16px 40px; }
+  header { text-align:center; margin-bottom:10px; }
+  h1 { font-size:32px; margin:8px 0 4px; color:#1864ab; font-weight:900; }
+  .meta { color:#5f8db3; font-size:14px; margin-bottom:14px; }
+  .meta b { color:#1864ab; }
+  .bar { display:flex; justify-content:center; gap:10px; margin-bottom:22px; flex-wrap:wrap; }
+  .pill { font-size:13px; font-weight:700; padding:7px 16px; border-radius:999px; background:#ffffffcc; box-shadow:0 2px 8px rgba(24,100,171,.08); }
+  .pill.subject-en { background:#fff0f6; color:#c2255c; }
+  .pill.subject-math { background:#e7f5ff; color:#1971c2; }
+  .pill.subject-hanzi { background:#fff9db; color:#e67700; }
+  .pill.subject-kb { background:#ebfbee; color:#2b8a3e; }
+  .pill.subject-logic { background:#f3f0ff; color:#5f3dc4; }
+  .pill.subject-life { background:#e6fcf5; color:#0b7285; }
+  .pill.subject-science { background:#d3f9d8; color:#2b8a3e; }
+  .pill.subject-society { background:#fff4e6; color:#e8590c; }
+  .pill.subject-art { background:#f8f0fc; color:#9c36b5; }
+  .refresh { border:none; background:#1c7ed6; color:#fff; font-weight:800; font-size:14px; padding:9px 20px; border-radius:999px; cursor:pointer; box-shadow:0 4px 0 #1864ab; }
+  .refresh:active { transform:translateY(3px); box-shadow:0 1px 0 #1864ab; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px; }
+  .gcard { display:block; background:#fff; border-radius:20px; padding:18px 18px 14px; text-decoration:none; border:4px solid transparent; box-shadow:0 5px 16px rgba(24,100,171,.10); transition:transform .15s, border-color .15s; }
+  .gcard:hover, .gcard:active { transform:translateY(-3px); border-color:#ffd43b; }
+  .emj { font-size:44px; line-height:1.2; }
+  .ttl { font-size:19px; font-weight:800; color:#1864ab; margin:8px 0 6px; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+  .tag { font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; background:#f1f3f5; color:#495057; }
+  .st-ok { background:#d3f9d8; color:#2b8a3e; }
+  .st-untested { background:#fff4e6; color:#e8590c; }
+  .desc { font-size:13px; color:#74a0bd; margin-bottom:8px; }
+  .go { font-size:14px; font-weight:800; color:#1c7ed6; }
+  footer { margin-top:30px; text-align:center; color:#7d9cb5; font-size:13px; line-height:1.9; }
+  footer code { background:#ffffffcc; padding:2px 8px; border-radius:8px; color:#1864ab; font-weight:700; }
+  .new-badge { display:inline-block; background:#ff43fa; background:linear-gradient(135deg,#ff6b6b,#f06595); color:#fff; font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; margin-left:6px; vertical-align:middle; }
+  .player-row { display:flex; justify-content:center; align-items:center; gap:10px; margin:-8px 0 18px; flex-wrap:wrap; }
+  .player-label { font-size:13px; font-weight:700; color:#5f8db3; }
+  .player-btn { border:3px solid transparent; background:#ffffffcc; box-shadow:0 2px 8px rgba(24,100,171,.08); font-size:15px; font-weight:800; padding:8px 18px; border-radius:999px; cursor:pointer; font-family:inherit; color:#1864ab; }
+  .player-btn:hover { border-color:#ffd43b; }
+  .player-btn.active { border-color:#1c7ed6; background:#e7f5ff; }
+  .manage-btn { border:none; cursor:pointer; font-weight:800; font-size:13px; padding:7px 16px; border-radius:999px; background:#ffffffcc; color:#868e96; box-shadow:0 2px 8px rgba(24,100,171,.08); }
+  body.managing .manage-btn { background:#fff0f6; color:#c2255c; }
+  .cell { position:relative; }
+  .del { position:absolute; top:10px; right:10px; width:38px; height:38px; border-radius:50%; border:none; background:#ffe3e3; color:#c92a2a; font-size:17px; cursor:pointer; box-shadow:0 3px 8px rgba(201,42,42,.28); display:none; z-index:2; }
+  body.managing .del { display:block; }
+  .trashbox { display:none; margin-top:20px; background:#fff5f5; border:2px dashed #ffc9c9; border-radius:18px; padding:14px 18px; }
+  body.managing .trashbox { display:block; }
+  .trashbox h3 { margin:0 0 8px; font-size:15px; color:#c2255c; }
+  .trashrow { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 0; font-size:13px; color:#862e2e; border-bottom:1px dashed #ffd9d9; }
+  .trashrow:last-child { border-bottom:none; }
+  .trashname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .restore { border:none; background:#d3f9d8; color:#2b8a3e; font-weight:800; font-size:13px; padding:5px 14px; border-radius:999px; cursor:pointer; white-space:nowrap; }
+  .trashempty { color:#c0a0a0; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎮 游戏小屋</h1>
+    <div class="meta">共 <b id="count">0</b> 个游戏 · 清单更新于 <span id="updated">—</span> · 当前玩家 <b id="playerNow">娃</b></div>
+    <div class="bar">
+      <span class="pill" id="okCount">✅ 可玩 0</span>
+      <span class="pill" id="newCount">🆕 本日新增 0</span>
+      <button class="refresh" id="refreshBtn">🔄 刷新列表</button>
+      <button class="manage-btn" id="manageBtn">🔧 家长管理</button>
+    </div>
+    <div class="player-row" id="playerRow">
+      <span class="player-label">👶 谁在玩？</span>
+      <button class="player-btn" data-player="kid" type="button">🧒 娃</button>
+      <button class="player-btn" data-player="dad" type="button">👨 爸爸</button>
+      <button class="player-btn" data-player="mom" type="button">👩 妈妈</button>
+    </div>
+  </header>
+  <div class="grid" id="grid"></div>
+  <div class="trashbox" id="trashbox">
+    <h3>🗑️ 回收站 · 下架的游戏在这里，可以恢复</h3>
+    <div id="trashList"><div class="trashempty">（空的）</div></div>
+  </div>
+  <footer>
+    <div>📡 局域网模式：本页所有链接都是相对地址，从哪个入口打开，游戏就跟哪个入口走</div>
+    <div>本机 <code>http://127.0.0.1:8899/</code> · 平板/其他电脑 <code>http://10.168.1.233:8899/</code> 或 <code>http://llbdemacbook-pro.local:8899/</code></div>
+    <div>💡 游戏都是单文件网页：不发出去也能用 AirDrop 把 .html 传给别人，双击就能玩</div>
+    <div id="autoTip">🆕 新游戏上架后，本页每 30 秒自动出现新卡片（或点刷新）</div>
+    <div>🔧 家长功能：点「🔧 家长管理」可下架游戏（文件进回收站，随时可恢复）</div>
+  </footer>
+</div>
+<script>
+const FALLBACK = { updated:"离线备份数据", games:[
+  { file:"2026-12-08-english-animals.html", title:"英语闯关·动物篇", emoji:"🔤", subject:"英语听力", date:"2026-12-08", desc:"听英文单词选动物，6 关", status:"ok" },
+  { file:"2026-12-08-abc-letters.html", title:"ABC闯关·字母篇", emoji:"🎀", subject:"英语字母", date:"2026-12-08", desc:"先找字母，再配单词，12 关", status:"ok" },
+  { file:"2026-12-08-word-spelling.html", title:"单词小达人·补全单词", emoji:"✏️", subject:"英语拼写", date:"2026-12-08", desc:"听拼写补字母，支持键盘默写", status:"ok" },
+  { file:"2026-12-08-typing-letters.html", title:"打字母·键盘篇", emoji:"⌨️", subject:"字母/键盘", date:"2026-12-08", desc:"A打到Z，6秒后有发光提示", status:"ok" },
+  { file:"2026-12-08-math-counting.html", title:"数学闯关·数数篇", emoji:"🔢", subject:"数学思维", date:"2026-12-08", desc:"数一数点数字，点一个数一个", status:"ok" },
+  { file:"2026-12-08-math-pro.html", title:"数学闯关·进阶篇", emoji:"🧮", subject:"数学·难度阶梯", date:"2026-12-08", desc:"连对3题升级，冲二十以内加法", status:"untested" },
+  { file:"2026-12-08-hanzi-pictographs.html", title:"识字闯关·象形字篇", emoji:"📖", subject:"识字阅读", date:"2026-12-08", desc:"山月水火…听字音配图片", status:"ok" },
+  { file:"2026-12-08-pinyin.html", title:"拼音闯关·声母韵母篇", emoji:"🗣️", subject:"语文·拼音", date:"2026-12-08", desc:"听声母韵母，再辨四个声调，12 关", status:"ok" },
+  { file:"2026-12-08-logic-pattern.html", title:"思维闯关·找规律篇", emoji:"🧩", subject:"思维·推理", date:"2026-12-08", desc:"找规律、找不同、比多少，12 关", status:"ok" },
+  { file:"2026-12-08-world-knowledge.html", title:"常识闯关·生活篇", emoji:"🌏", subject:"常识·生活", date:"2026-12-08", desc:"找工具、认季节、生活小判断，12 关", status:"ok" }
+]};
+let last = "";
+const _d = new Date();
+const TODAY = `${_d.getFullYear()}-${String(_d.getMonth()+1).padStart(2,'0')}-${String(_d.getDate()).padStart(2,'0')}`;
+const DEL_KEY = 'gq-deleted';
+const PLAYER_KEY = 'gq-player';
+const PLAYER_NAMES = { kid: '娃', dad: '爸爸', mom: '妈妈' };
+function currentPlayer() {
+  try {
+    const p = localStorage.getItem(PLAYER_KEY);
+    return PLAYER_NAMES[p] ? p : 'kid';
+  } catch (e) { return 'kid'; }
+}
+function renderPlayer() {
+  const p = currentPlayer();
+  document.getElementById('playerNow').textContent = PLAYER_NAMES[p];
+  document.querySelectorAll('#playerRow .player-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.player === p);
+  });
+}
+document.getElementById('playerRow').addEventListener('click', (e) => {
+  const b = e.target.closest('button.player-btn');
+  if (!b) return;
+  try { localStorage.setItem(PLAYER_KEY, b.dataset.player); } catch (err) {}
+  renderPlayer();
+});
+renderPlayer();
+function deletedSet(){ try{ return new Set(JSON.parse(localStorage.getItem(DEL_KEY)||'[]')); }catch(e){ return new Set(); } }
+function rememberDeleted(f){ try{ const a=JSON.parse(localStorage.getItem(DEL_KEY)||'[]').filter(x=>x!==f); a.unshift(f); localStorage.setItem(DEL_KEY, JSON.stringify(a.slice(0,50))); }catch(e){} }
+function forgetDeleted(f){ try{ localStorage.setItem(DEL_KEY, JSON.stringify(JSON.parse(localStorage.getItem(DEL_KEY)||'[]').filter(x=>x!==f))); }catch(e){} }
+function pillClass(subject){
+  if(subject.indexOf('数学')>=0) return 'pill subject-math';
+  if(subject.indexOf('思维')>=0 || subject.indexOf('逻辑')>=0 || subject.indexOf('推理')>=0) return 'pill subject-logic';
+  if(subject.indexOf('科学')>=0 || subject.indexOf('自然')>=0 || subject.indexOf('实验')>=0) return 'pill subject-science';
+  if(subject.indexOf('社会')>=0 || subject.indexOf('人文')>=0 || subject.indexOf('历史')>=0 || subject.indexOf('地理')>=0) return 'pill subject-society';
+  if(subject.indexOf('艺术')>=0 || subject.indexOf('音乐')>=0 || subject.indexOf('美术')>=0) return 'pill subject-art';
+  if(subject.indexOf('常识')>=0 || subject.indexOf('生活')>=0) return 'pill subject-life';
+  if(subject.indexOf('键盘')>=0) return 'pill subject-kb';
+  if(subject.indexOf('识字')>=0 || subject.indexOf('汉字')>=0 || subject.indexOf('拼音')>=0 || subject.indexOf('语文')>=0) return 'pill subject-hanzi';
+  return 'pill subject-en';
+}
+function render(data){
+  const grid = document.getElementById('grid');
+  grid.innerHTML = data.games.map(g=>{
+    const isNew = g.date === TODAY;
+    return `<div class="cell">
+      <a class="gcard" href="${g.file}">
+      <div class="emj">${g.emoji}</div>
+      <div class="ttl">${g.title}${isNew?'<span class="new-badge">NEW</span>':''}</div>
+      <div class="row">
+        <span class="${pillClass(g.subject)}">${g.subject}</span>
+        <span class="tag ${g.status==='ok'?'st-ok':'st-untested'}">${g.status==='ok'?'✅ 可玩':'⚠️ 待实测'}</span>
+        <span class="tag">${g.date}</span>
+      </div>
+      <div class="desc">${g.desc}</div>
+      <div class="go">开始玩 →</div>
+      </a>
+      <button class="del" data-file="${g.file}" data-title="${g.title}" title="下架这个游戏">🗑️</button>
+    </div>`;
+  }).join('');
+  document.getElementById('count').textContent = data.games.length;
+  document.getElementById('updated').textContent = data.updated;
+  document.getElementById('okCount').textContent = '✅ 可玩 ' + data.games.filter(g=>g.status==='ok').length;
+  document.getElementById('newCount').textContent = '🆕 本日新增 ' + data.games.filter(g=>g.date===TODAY).length;
+  document.title = `🎮 游戏小屋（${data.games.length}）`;
+}
+async function refresh(){
+  let data, offline = false;
+  try{
+    const r = await fetch('games.json', {cache:'no-store'});
+    if(!r.ok) throw new Error(r.status);
+    data = await r.json();
+  }catch(e){ data = FALLBACK; offline = true; }
+  if(offline){
+    const del = deletedSet();
+    data = Object.assign({}, data, { games: data.games.filter(g=>!del.has(g.file)) });
+  }
+  const s = JSON.stringify(data);
+  if(s !== last){ last = s; render(data); }
+}
+document.getElementById('refreshBtn').onclick = refresh;
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) refresh(); });
+setInterval(refresh, 30000);
+
+/* ---------- 家长管理：下架 / 回收站 / 恢复 ---------- */
+async function apiPost(url, payload){
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload||{})});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok || !j.ok) throw new Error(j.error || ('HTTP '+r.status));
+  return j.data;
+}
+async function deleteGame(file, title){
+  if(!confirm(`把《${title}》下架？\n游戏文件会移入回收站 .trash/，随时可以恢复。`)) return;
+  try{
+    await apiPost('api/delete', {file});
+    rememberDeleted(file);
+    last = ''; await refresh(); loadTrash();
+  }catch(err){
+    alert('下架失败：' + err.message + '\n（需要用新版 server.py 启动本页才有管理功能）');
+  }
+}
+async function restoreGame(file){
+  try{
+    await apiPost('api/restore', {file});
+    forgetDeleted(file);
+    last = ''; await refresh(); loadTrash();
+  }catch(err){ alert('恢复失败：' + err.message); }
+}
+async function loadTrash(){
+  const list = document.getElementById('trashList');
+  try{
+    const r = await fetch('api/trash', {cache:'no-store'});
+    const j = await r.json();
+    const files = j.files || [];
+    list.innerHTML = files.length
+      ? files.map(f=>`<div class="trashrow"><span class="trashname">${f}</span><button class="restore" data-file="${f}">♻️ 恢复</button></div>`).join('')
+      : '<div class="trashempty">（空的，下架的游戏会出现在这里）</div>';
+  }catch(e){
+    list.innerHTML = '<div class="trashempty">回收站需要用新版 server.py 才能查看</div>';
+  }
+}
+let managing = false;
+document.getElementById('manageBtn').onclick = ()=>{
+  if(!managing && !confirm('🔧 进入家长管理模式？\n可以下架 / 恢复游戏，所有改动都能撤销。')) return;
+  managing = !managing;
+  document.body.classList.toggle('managing', managing);
+  document.getElementById('manageBtn').textContent = managing ? '✅ 完成管理' : '🔧 家长管理';
+  if(managing) loadTrash();
+};
+document.getElementById('grid').addEventListener('click', e=>{
+  const b = e.target.closest('button.del');
+  if(b) deleteGame(b.dataset.file, b.dataset.title);
+});
+document.getElementById('trashList').addEventListener('click', e=>{
+  const b = e.target.closest('button.restore');
+  if(b) restoreGame(b.dataset.file);
+});
+refresh();
+</script>
+</body>
+</html>

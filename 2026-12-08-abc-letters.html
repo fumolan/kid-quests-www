@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ABC 闯关 · 字母篇</title>
+<style>
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  html,body { height:100%; }
+  body { margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:linear-gradient(180deg,#ffe3f1 0%,#fff0f7 55%,#eef6ff 100%);
+         display:flex; align-items:center; justify-content:center; user-select:none; touch-action:manipulation; overflow:hidden; }
+  .card { text-align:center; width:94%; max-width:560px; padding:20px; }
+  .title { font-size:30px; color:#a12d6d; font-weight:800; margin:6px 0 2px; }
+  .sub { color:#b56b96; font-size:15px; margin:4px 0 26px; }
+  .round-tag { display:inline-block; background:#ffffffcc; color:#a12d6d; font-weight:700; font-size:20px; padding:8px 22px; border-radius:999px; box-shadow:0 3px 10px rgba(161,45,109,.12); }
+  .phase-tag { display:inline-block; margin-left:8px; background:#e7f5ff; color:#1971c2; font-weight:800; font-size:17px; padding:8px 16px; border-radius:999px; }
+  .hear { font-size:48px; margin:14px 0 2px; background:none; border:none; cursor:pointer; }
+  .bigletter { font-size:110px; line-height:1.1; color:#a12d6d; font-weight:900; margin:2px 0; font-family:"Arial Rounded MT Bold","PingFang SC",sans-serif; }
+  .hint { color:#a87c95; font-size:15px; margin:4px 0 10px; font-weight:600; }
+  .opts { display:flex; gap:16px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
+  .opt { background:#fff; border:5px solid #fcc2d7; border-radius:26px; padding:16px 20px; cursor:pointer; box-shadow:0 5px 14px rgba(161,45,109,.10); min-width:110px; }
+  .opt.ok { border-color:#37c978; background:#e9fff2; animation:pop .45s; }
+  .opt.no { animation:shake .4s; border-color:#ff6b6b; }
+  .letterpair { font-size:56px; font-weight:900; color:#a12d6d; font-family:"Arial Rounded MT Bold","PingFang SC",sans-serif; }
+  .letterpair .low { font-size:40px; color:#d6336c; }
+  .emj { font-size:52px; line-height:1.2; }
+  .wrd { font-size:15px; color:#8a6478; font-weight:700; margin-top:4px; }
+  .caption { font-size:22px; color:#a12d6d; font-weight:800; min-height:34px; margin-top:14px; }
+  .stars-line { font-size:28px; min-height:38px; margin-top:8px; }
+  .big { font-size:2.1rem; padding:18px 54px; border-radius:999px; border:none; background:#e64980; color:#fff; font-weight:800; box-shadow:0 7px 0 #c2255c; cursor:pointer; }
+  .big:active { transform:translateY(5px); box-shadow:0 2px 0 #c2255c; }
+  .end-emoji { font-size:64px; }
+  .end-stars { font-size:44px; margin:10px 0; }
+  .end-msg { font-size:20px; color:#a12d6d; font-weight:700; margin-bottom:26px; line-height:1.5; }
+  .hidden { display:none; }
+  .confetti { position:fixed; top:-40px; font-size:28px; animation:fall linear forwards; pointer-events:none; z-index:9; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(360deg); } }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.25)} 100%{transform:scale(1)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+</style>
+</head>
+<body>
+<div class="card" id="startScreen">
+  <div class="end-emoji">🔤</div>
+  <h1 class="title">ABC 闯关 · 字母篇</h1>
+  <p class="sub">先找字母，再找朋友，12 关赢 ⭐</p>
+  <p class="hint">🔊 全程有声音 · 前六关认字母，后六关字母配单词</p>
+  <button class="big" id="startBtn">开始闯关</button>
+</div>
+
+<div class="card hidden" id="gameScreen">
+  <div><span class="round-tag" id="roundTag">第 1 关</span><span class="phase-tag" id="phaseTag">🔤 找字母</span></div>
+  <button class="hear" id="hearBtn" title="再听一次">🔊</button>
+  <div class="bigletter" id="bigLetter"></div>
+  <p class="hint" id="hintText"></p>
+  <div class="opts" id="opts"></div>
+  <div class="caption" id="caption"></div>
+  <div class="stars-line" id="starsLine"></div>
+</div>
+
+<div class="card hidden" id="endScreen">
+  <div class="end-emoji">🎉</div>
+  <div class="end-stars">⭐⭐⭐⭐⭐⭐</div>
+  <p class="end-msg">闯关成功！快告诉爸爸：<br>“我会 ABC 啦！给我加 1 颗星 ⭐”</p>
+  <button class="big" id="againBtn">再玩一次</button>
+</div>
+
+<script>
+const LETTERS = [
+  { L:'A', e:'🍎', w:'Apple' },
+  { L:'B', e:'🐻', w:'Bear' },
+  { L:'C', e:'🐱', w:'Cat' },
+  { L:'D', e:'🐶', w:'Dog' },
+  { L:'E', e:'🐘', w:'Elephant' },
+  { L:'F', e:'🐟', w:'Fish' },
+  { L:'G', e:'🍇', w:'Grapes' },
+  { L:'H', e:'🎩', w:'Hat' },
+  { L:'I', e:'🍦', w:'Ice cream' },
+  { L:'J', e:'🧃', w:'Juice' },
+  { L:'K', e:'🔑', w:'Key' },
+  { L:'L', e:'🦁', w:'Lion' }
+];
+let deck=[], idx=0, answered=false, ac=null, current={};
+const useTTS = 'speechSynthesis' in window;
+if(useTTS){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = ()=>speechSynthesis.getVoices(); }
+
+function shuffle(a){ const x=a.slice(); for(let i=x.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [x[i],x[j]]=[x[j],x[i]]; } return x; }
+
+function tone(freq, delay, dur, type, vol){
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type||'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol||0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t+dur+0.05);
+  }catch(e){}
+}
+function cheer(){ tone(523,0,.14); tone(659,.13,.14); tone(784,.26,.22); }
+function softWrong(){ tone(233,0,.22,'triangle',0.12); }
+
+function speak(text, lang){
+  if(!useTTS) return;
+  const u = new SpeechSynthesisUtterance(text);
+  const l = lang || 'en-US';
+  u.lang=l; u.rate=0.8; u.pitch=1.1;
+  const vs = speechSynthesis.getVoices();
+  const v = vs.find(x=>x.lang && x.lang.toLowerCase().indexOf(l.slice(0,2).toLowerCase())===0);
+  if(v) u.voice=v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+function confettiRain(){
+  const set=['⭐','🎉','🎈','💖','✨'];
+  for(let i=0;i<24;i++){
+    const s=document.createElement('span');
+    s.className='confetti'; s.textContent=set[i%set.length];
+    s.style.left=(Math.random()*100)+'vw';
+    s.style.animationDuration=(2.2+Math.random()*1.8)+'s';
+    s.style.animationDelay=(Math.random()*0.9)+'s';
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(),5400);
+  }
+}
+
+function showScreen(id){
+  ['startScreen','gameScreen','endScreen'].forEach(x=>document.getElementById(x).classList.toggle('hidden', x!==id));
+}
+
+function startGame(){
+  const pool = shuffle(LETTERS);
+  deck = pool.slice(0,6).map(x=>({kind:'find', item:x}))
+       .concat(pool.slice(6,12).map(x=>({kind:'friend', item:x})));
+  idx=0;
+  showScreen('gameScreen');
+  renderRound();
+}
+
+function renderRound(){
+  answered=false;
+  const r = deck[idx], item = r.item;
+  current = { kind:r.kind, item:item, ansIndex:0, replay: r.kind==='find' ? item.L : (item.L+'. '+item.L+' is for '+item.w) };
+  document.getElementById('roundTag').textContent = `第 ${idx+1} 关 / 共 ${deck.length} 关`;
+  document.getElementById('starsLine').textContent = '⭐'.repeat(idx);
+  document.getElementById('caption').textContent = '';
+
+  const wrongs = shuffle(LETTERS.filter(x=>x.L!==item.L)).slice(0,2);
+  const opts = shuffle([{ans:true,item:item}].concat(wrongs.map(x=>({ans:false,item:x}))));
+  current.ansIndex = opts.findIndex(o=>o.ans);
+
+  const box = document.getElementById('opts'); box.innerHTML='';
+  if(r.kind==='find'){
+    document.getElementById('phaseTag').textContent = '🔤 找字母';
+    document.getElementById('bigLetter').style.display='none';
+    document.getElementById('hintText').textContent = `听！找出字母 “${item.L}” 点一点 👇`;
+    opts.forEach((o,i)=>{
+      const b=document.createElement('button'); b.className='opt';
+      b.innerHTML = `<span class="letterpair">${o.item.L}<span class="low">${o.item.L.toLowerCase()}</span></span>`;
+      b.onclick=()=>pick(b,i);
+      box.appendChild(b);
+    });
+  } else {
+    document.getElementById('phaseTag').textContent = '🍎 字母找朋友';
+    document.getElementById('bigLetter').style.display='block';
+    document.getElementById('bigLetter').textContent = item.L;
+    document.getElementById('hintText').textContent = `“${item.L}” 是哪张图片呀？听！点一点 👇`;
+    opts.forEach((o,i)=>{
+      const b=document.createElement('button'); b.className='opt';
+      b.innerHTML = `<div class="emj">${o.item.e}</div><div class="wrd">${o.item.w}</div>`;
+      b.onclick=()=>pick(b,i);
+      box.appendChild(b);
+    });
+  }
+  setTimeout(()=>speak(current.replay), 500);
+}
+
+function pick(btn, i){
+  if(answered) return;
+  const r = deck[idx], item = r.item;
+  if(i===current.ansIndex){
+    answered=true;
+    btn.classList.add('ok'); cheer();
+    document.getElementById('caption').textContent =
+      r.kind==='find' ? `这就是字母 ${item.L}！真棒！` : `${item.L} → ${item.e} ${item.w}！`;
+    document.getElementById('starsLine').textContent='⭐'.repeat(idx+1);
+    speak(r.kind==='find' ? `Yes! This is letter ${item.L}!` : `Yes! ${item.L} is for ${item.w}!`);
+    setTimeout(()=>{ idx++; if(idx>=deck.length) finish(); else renderRound(); }, 1600);
+  } else {
+    btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
+    softWrong();
+    speak('Try again! '+current.replay);
+  }
+}
+
+function finish(){
+  showScreen('endScreen'); confettiRain();
+  cheer(); setTimeout(cheer, 380);
+}
+
+document.getElementById('startBtn').onclick = startGame;
+document.getElementById('againBtn').onclick = startGame;
+document.getElementById('hearBtn').onclick = ()=>speak(current.replay);
+</script>
+</body>
+</html>

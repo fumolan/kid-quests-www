@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>拼音闯关 · 声母韵母篇</title>
+<style>
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  html,body { height:100%; }
+  body { margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:linear-gradient(180deg,#ddf6fa 0%,#f2fbff 55%,#e6fcf5 100%);
+         display:flex; align-items:center; justify-content:center; user-select:none; touch-action:manipulation; overflow:hidden; }
+  .card { text-align:center; width:94%; max-width:560px; padding:20px; }
+  .title { font-size:30px; color:#0b6b7a; font-weight:800; margin:6px 0 2px; }
+  .sub { color:#4a8f9b; font-size:15px; margin:4px 0 22px; }
+  .round-tag { display:inline-block; background:#ffffffcc; color:#0b6b7a; font-weight:700; font-size:19px; padding:8px 20px; border-radius:999px; box-shadow:0 3px 10px rgba(11,107,122,.12); }
+  .phase-tag { display:inline-block; margin-left:8px; background:#e3fafc; color:#0b7285; font-weight:800; font-size:17px; padding:8px 16px; border-radius:999px; }
+  .hear { font-size:44px; margin:10px 0 0; background:none; border:none; cursor:pointer; }
+  .bigletter { font-size:100px; line-height:1.15; color:#0b6b7a; font-weight:900; margin:4px 0; font-family:"Arial Rounded MT Bold","PingFang SC",sans-serif; }
+  .hint { color:#7ba7b0; font-size:15px; margin:6px 0 10px; font-weight:600; }
+  .opts { display:flex; gap:14px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
+  .opt { background:#fff; border:5px solid #99e9f2; border-radius:24px; padding:14px 20px; cursor:pointer; box-shadow:0 5px 14px rgba(11,107,122,.10); min-width:102px; }
+  .opt.ok { border-color:#37c978; background:#e9fff2; animation:pop .45s; }
+  .opt.no { animation:shake .4s; border-color:#ff6b6b; }
+  .pylett { font-size:52px; font-weight:900; color:#0b6b7a; font-family:"Arial Rounded MT Bold","PingFang SC",sans-serif; line-height:1.15; }
+  .tonemark { font-size:38px; font-weight:900; color:#0b6b7a; line-height:1.2; }
+  .tonelabel { font-size:14px; color:#5b8d97; font-weight:700; margin-top:2px; }
+  .caption { font-size:21px; color:#0b6b7a; font-weight:800; min-height:32px; margin-top:14px; }
+  .stars-line { font-size:28px; min-height:38px; margin-top:8px; }
+  .big { font-size:2rem; padding:16px 50px; border-radius:999px; border:none; background:#12b886; color:#fff; font-weight:800; box-shadow:0 6px 0 #0c8a67; cursor:pointer; }
+  .big:active { transform:translateY(4px); box-shadow:0 2px 0 #0c8a67; }
+  .end-emoji { font-size:62px; }
+  .end-stars { font-size:42px; margin:10px 0; }
+  .end-msg { font-size:20px; color:#0b6b7a; font-weight:700; margin-bottom:24px; line-height:1.55; }
+  .hidden { display:none; }
+  .confetti { position:fixed; top:-40px; font-size:28px; animation:fall linear forwards; pointer-events:none; z-index:9; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(360deg); } }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.25)} 100%{transform:scale(1)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+</style>
+</head>
+<body>
+<div class="card" id="startScreen">
+  <div class="end-emoji">🗣️</div>
+  <h1 class="title">拼音闯关 · 声母韵母篇</h1>
+  <p class="sub">先听声母韵母，再辨四个声调，12 关赢 ⭐</p>
+  <p class="hint">🔊 全程有声音 · 前四关声母，中四关韵母，后四关声调</p>
+  <button class="big" id="startBtn">开始闯关</button>
+</div>
+
+<div class="card hidden" id="gameScreen">
+  <div><span class="round-tag" id="roundTag">第 1 关</span><span class="phase-tag" id="phaseTag">🔤 听声母</span></div>
+  <button class="hear" id="hearBtn" title="再听一次">🔊</button>
+  <div class="bigletter" id="bigLetter"></div>
+  <p class="hint" id="hintText"></p>
+  <div class="opts" id="opts"></div>
+  <div class="caption" id="caption"></div>
+  <div class="stars-line" id="starsLine"></div>
+</div>
+
+<div class="card hidden" id="endScreen">
+  <div class="end-emoji">🎉</div>
+  <div class="end-stars">⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐</div>
+  <p class="end-msg">闯关成功！快告诉爸爸：<br>“我会拼音啦！给我加 1 颗星 ⭐”</p>
+  <button class="big" id="againBtn">再玩一次</button>
+</div>
+
+<script>
+/* 声母：用汉语拼音教学里的「呼读音」汉字，TTS 读出来就是标准发音
+   b 玻  p 坡  m 摸  f 佛  d 得  t 特  n 讷  l 勒  g 哥  k 科  h 喝
+   j 基  q 欺  x 希  zh 知  ch 吃  sh 诗  r 日 */
+const SM = [
+  { p:'b',  say:'玻', grp:['b','p','d','t'] },
+  { p:'p',  say:'坡', grp:['b','p','d','t'] },
+  { p:'d',  say:'得', grp:['b','p','d','t'] },
+  { p:'t',  say:'特', grp:['b','p','d','t'] },
+  { p:'m',  say:'摸', grp:['m','n','l','r'] },
+  { p:'n',  say:'讷', grp:['m','n','l','r'] },
+  { p:'l',  say:'勒', grp:['m','n','l','r'] },
+  { p:'g',  say:'哥', grp:['g','k','h'] },
+  { p:'k',  say:'科', grp:['g','k','h'] },
+  { p:'h',  say:'喝', grp:['g','k','h'] },
+  { p:'j',  say:'基', grp:['j','q','x'] },
+  { p:'q',  say:'欺', grp:['j','q','x'] },
+  { p:'x',  say:'希', grp:['j','q','x'] },
+  { p:'zh', say:'知', grp:['zh','ch','sh'] },
+  { p:'ch', say:'吃', grp:['zh','ch','sh'] },
+  { p:'sh', say:'诗', grp:['zh','ch','sh'] }
+];
+
+/* 韵母：同样用呼读音汉字 */
+const YM = [
+  { p:'a',   say:'啊', grp:['a','o','e'] },
+  { p:'o',   say:'哦', grp:['a','o','e'] },
+  { p:'e',   say:'鹅', grp:['a','o','e'] },
+  { p:'i',   say:'衣', grp:['i','u','ü'] },
+  { p:'u',   say:'乌', grp:['i','u','ü'] },
+  { p:'ü',   say:'迂', grp:['i','u','ü'] },
+  { p:'ai',  say:'哀', grp:['ai','ei','ao','ou'] },
+  { p:'ei',  say:'诶', grp:['ai','ei','ao','ou'] },
+  { p:'ao',  say:'熬', grp:['ai','ei','ao','ou'] },
+  { p:'ou',  say:'欧', grp:['ai','ei','ao','ou'] },
+  { p:'an',  say:'安', grp:['an','en','ang'] },
+  { p:'ang', say:'昂', grp:['an','en','ang'] },
+  { p:'in',  say:'因', grp:['in','ing','un'] },
+  { p:'ing', say:'英', grp:['in','ing','un'] }
+];
+
+/* 声调：选一四声都齐全、孩子认识的字 */
+const TONES = [
+  { ch:'妈', py:'mā',   tone:1 },
+  { ch:'花', py:'huā',  tone:1 },
+  { ch:'麻', py:'má',   tone:2 },
+  { ch:'鱼', py:'yú',   tone:2 },
+  { ch:'马', py:'mǎ',   tone:3 },
+  { ch:'水', py:'shuǐ', tone:3 },
+  { ch:'骂', py:'mà',   tone:4 },
+  { ch:'菜', py:'cài',  tone:4 }
+];
+
+const TONE_OPTS = [
+  { mark:'ā', label:'一声 ˉ', tone:1 },
+  { mark:'á', label:'二声 ˊ', tone:2 },
+  { mark:'ǎ', label:'三声 ˇ', tone:3 },
+  { mark:'à', label:'四声 ˋ', tone:4 }
+];
+
+const TOTAL = 12;
+let deck = [], idx = 0, answered = false, ac = null, current = {};
+const useTTS = 'speechSynthesis' in window;
+if (useTTS) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+
+function shuffle(a){ const x = a.slice(); for (let i = x.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [x[i],x[j]] = [x[j],x[i]]; } return x; }
+
+function tone(freq, delay, dur, type, vol){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }catch(e){}
+}
+function cheer(){ tone(523,0,.14); tone(659,.13,.14); tone(784,.26,.22); }
+function softWrong(){ tone(233,0,.22,'triangle',0.12); }
+
+function speak(text){
+  if (!useTTS || !text) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN'; u.rate = 0.75; u.pitch = 1.05;
+  const vs = speechSynthesis.getVoices();
+  const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
+  if (v) u.voice = v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+function confettiRain(){
+  const set = ['⭐','🎉','🎈','💖','✨'];
+  for (let i = 0; i < 24; i++){
+    const s = document.createElement('span');
+    s.className = 'confetti'; s.textContent = set[i % set.length];
+    s.style.left = (Math.random()*100) + 'vw';
+    s.style.animationDuration = (2.2 + Math.random()*1.8) + 's';
+    s.style.animationDelay = (Math.random()*0.9) + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 5400);
+  }
+}
+
+function showScreen(id){
+  ['startScreen','gameScreen','endScreen'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id));
+}
+
+function startGame(){
+  deck = shuffle(SM).slice(0,4).map(x => ({ kind:'sm', item:x }))
+       .concat(shuffle(YM).slice(0,4).map(x => ({ kind:'ym', item:x })))
+       .concat(shuffle(TONES).slice(0,4).map(x => ({ kind:'tone', item:x })));
+  idx = 0;
+  showScreen('gameScreen');
+  renderRound();
+}
+
+function renderRound(){
+  answered = false;
+  const r = deck[idx], it = r.item;
+  document.getElementById('roundTag').textContent = `第 ${idx+1} 关 / 共 ${TOTAL} 关`;
+  document.getElementById('starsLine').textContent = '⭐'.repeat(idx);
+  document.getElementById('caption').textContent = '';
+
+  const box = document.getElementById('opts');
+  box.innerHTML = '';
+  const big = document.getElementById('bigLetter');
+
+  if (r.kind === 'sm' || r.kind === 'ym'){
+    big.style.display = 'none';
+    document.getElementById('phaseTag').textContent = r.kind === 'sm' ? '🔤 听声母' : '🎵 听韵母';
+    document.getElementById('hintText').textContent = r.kind === 'sm'
+      ? '听！这是哪个声母？点一点 👇'
+      : '听！这是哪个韵母？点一点 👇';
+    const others = shuffle(it.grp.filter(x => x !== it.p)).slice(0, 2);
+    const opts = shuffle([it.p].concat(others));
+    current = { kind:r.kind, item:it, ans:it.p, replay:it.say };
+    opts.forEach(p => {
+      const b = document.createElement('button');
+      b.className = 'opt';
+      b.innerHTML = `<div class="pylett">${p}</div>`;
+      b.onclick = () => pick(b, p);
+      box.appendChild(b);
+    });
+  } else {
+    big.style.display = 'block';
+    big.textContent = it.ch;
+    document.getElementById('phaseTag').textContent = '📈 辨四声';
+    document.getElementById('hintText').textContent = `「${it.ch}」是第几声？听一听，点一点 👇`;
+    current = { kind:'tone', item:it, ans:it.tone, replay:it.ch };
+    TONE_OPTS.forEach(t => {
+      const b = document.createElement('button');
+      b.className = 'opt';
+      b.innerHTML = `<div class="tonemark">${t.mark}</div><div class="tonelabel">${t.label}</div>`;
+      b.onclick = () => pick(b, t.tone);
+      box.appendChild(b);
+    });
+  }
+  setTimeout(() => speak(current.replay), 500);
+}
+
+function pick(btn, chosen){
+  if (answered) return;
+  if (chosen === current.ans){
+    answered = true;
+    btn.classList.add('ok');
+    cheer();
+    const it = current.item;
+    let cap = '', say = '';
+    if (current.kind === 'sm'){
+      cap = `${it.p} 读作「${it.say}」！`;
+      say = `对啦，${it.say}`;
+    } else if (current.kind === 'ym'){
+      cap = `韵母 ${it.p}，读作「${it.say}」！`;
+      say = `对啦，${it.say}`;
+    } else {
+      cap = `「${it.ch}」是第${['一','二','三','四'][it.tone-1]}声 ${it.py}！`;
+      say = `对啦，${it.ch}`;
+    }
+    document.getElementById('caption').textContent = cap;
+    document.getElementById('starsLine').textContent = '⭐'.repeat(idx + 1);
+    speak(say);
+    setTimeout(() => { idx++; if (idx >= TOTAL) finish(); else renderRound(); }, 1700);
+  } else {
+    btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
+    softWrong();
+    speak('再听一次哦');
+    setTimeout(() => speak(current.replay), 800);
+  }
+}
+
+function finish(){
+  showScreen('endScreen');
+  confettiRain();
+  cheer(); setTimeout(cheer, 380);
+}
+
+document.getElementById('startBtn').onclick = startGame;
+document.getElementById('againBtn').onclick = startGame;
+document.getElementById('hearBtn').onclick = () => speak(current.replay);
+</script>
+</body>
+</html>

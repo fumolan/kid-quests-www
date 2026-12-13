@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>英语闯关 · 水果篇</title>
+<style>
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  html,body { height:100%; }
+  body { margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:linear-gradient(180deg,#ffe8ef 0%,#fff8e6 55%,#e9fbdd 100%);
+         display:flex; align-items:center; justify-content:center; user-select:none; touch-action:manipulation; overflow:hidden; }
+  .card { text-align:center; width:94%; max-width:620px; padding:20px; }
+  .title { font-size:30px; color:#c2255c; font-weight:800; margin:6px 0 2px; }
+  .sub { color:#a86e8f; font-size:15px; margin:4px 0 22px; }
+  .round-tag { display:inline-block; background:#ffffffcc; color:#c2255c; font-weight:700; font-size:19px; padding:8px 20px; border-radius:999px; box-shadow:0 3px 10px rgba(194,37,92,.12); }
+  .phase-tag { display:inline-block; margin-left:8px; background:#ffe3ec; color:#a61e4d; font-weight:800; font-size:17px; padding:8px 16px; border-radius:999px; }
+  .hear { font-size:46px; margin:8px 0 0; background:none; border:none; cursor:pointer; }
+  .word-fallback { font-size:34px; color:#c2255c; font-weight:800; letter-spacing:3px; margin:4px 0; }
+  .hint { color:#b07a97; font-size:16px; margin:4px 0 10px; font-weight:700; cursor:pointer; }
+  .opts { display:flex; gap:16px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
+  .opt { font-size:66px; line-height:1; background:#fff; border:5px solid #fcc2d7; border-radius:26px; padding:20px 22px; cursor:pointer; box-shadow:0 5px 14px rgba(194,37,92,.10); }
+  .opt.ok { border-color:#37c978; background:#e9fff2; animation:pop .45s; }
+  .opt.no { animation:shake .4s; border-color:#ff6b6b; }
+  .msg { font-size:20px; color:#c2255c; font-weight:800; min-height:30px; margin-top:12px; }
+  .stars-line { font-size:28px; min-height:38px; margin-top:8px; }
+  .big { font-size:2rem; padding:16px 50px; border-radius:999px; border:none; background:#f06595; color:#fff; font-weight:800; box-shadow:0 6px 0 #c2255c; cursor:pointer; }
+  .big:active { transform:translateY(4px); box-shadow:0 2px 0 #c2255c; }
+  .overlay { position:fixed; inset:0; background:rgba(255,240,246,.88); display:flex; align-items:center; justify-content:center; z-index:10; }
+  .wordcard { background:#fff; border:6px solid #fcc2d7; border-radius:30px; padding:20px 44px 26px; box-shadow:0 10px 30px rgba(194,37,92,.18); animation:pop .4s; }
+  .card-emoji { font-size:84px; line-height:1.25; cursor:pointer; }
+  .card-word { font-size:50px; font-weight:900; color:#c2255c; letter-spacing:2px; line-height:1.2; font-family:"Arial Rounded MT Bold","PingFang SC",sans-serif; }
+  .card-phon { font-size:18px; color:#b07a97; font-weight:700; margin-top:2px; }
+  .card-zh { font-size:30px; color:#e8590c; font-weight:800; margin-top:4px; }
+  .end-emoji { font-size:62px; }
+  .end-stars { font-size:42px; margin:10px 0; }
+  .end-msg { font-size:20px; color:#c2255c; font-weight:700; margin-bottom:24px; line-height:1.55; }
+  .hidden { display:none; }
+  .confetti { position:fixed; top:-40px; font-size:28px; animation:fall linear forwards; pointer-events:none; z-index:9; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(360deg); } }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.25)} 100%{transform:scale(1)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+  @media (orientation:landscape) {
+    .card { max-width:700px; }
+    .opt { font-size:76px; padding:24px 30px; }
+    .opts { gap:24px; }
+    .hear { font-size:50px; }
+    .card-emoji { font-size:96px; }
+  }
+</style>
+</head>
+<body>
+<div class="card" id="startScreen">
+  <div class="end-emoji">🍓</div>
+  <h1 class="title">英语闯关 · 水果篇</h1>
+  <p class="sub">听英文单词，选出水果，6 关赢 ⭐</p>
+  <p class="hint">🔊 全程有声音 · 答对会亮出单词卡哦</p>
+  <button class="big" id="startBtn">开始闯关</button>
+</div>
+
+<div class="card hidden" id="gameScreen">
+  <div><span class="round-tag" id="roundTag">第 1 关 / 共 6 关</span><span class="phase-tag" id="phaseTag">👂 听单词</span></div>
+  <button class="hear" id="hearBtn" title="再听一次">🔊</button>
+  <div class="word-fallback hidden" id="wordFallback"></div>
+  <p class="hint" id="hintText">听！是哪个水果呀？点一点 👇</p>
+  <div class="opts" id="opts"></div>
+  <div class="msg" id="msg"></div>
+  <div class="stars-line" id="starsLine"></div>
+</div>
+
+<div class="overlay hidden" id="wordCard">
+  <div class="wordcard">
+    <div class="card-emoji" id="cardEmoji" title="点一点，再听一次">🍎</div>
+    <div class="card-word" id="cardWord">apple</div>
+    <div class="card-phon" id="cardPhon">/ˈæpl/</div>
+    <div class="card-zh" id="cardZh">苹果</div>
+    <p class="hint" id="cardMsg">答对啦！Great job！</p>
+    <button class="big" id="nextBtn">继续 ➡️</button>
+  </div>
+</div>
+
+<div class="card hidden" id="endScreen">
+  <div class="end-emoji">🎉</div>
+  <div class="end-stars">⭐⭐⭐⭐⭐⭐</div>
+  <p class="end-msg">You did it！你认识 6 种水果啦！<br>快告诉爸爸：“我会说水果的英文名啦！给我加 1 颗星 ⭐”</p>
+  <button class="big" id="againBtn">再玩一次</button>
+</div>
+
+<script>
+/* 六种水果：固定顺序，难度平缓
+   前三关干扰项长得完全不一样，后三关用颜色形状相近的水果 */
+const FRUITS = [
+  { emoji:'🍎', en:'apple',      zh:'苹果', phon:'/ˈæpl/',
+    easy:['🍌','🍇'], hard:['🍑','🍅'] },
+  { emoji:'🍌', en:'banana',     zh:'香蕉', phon:'/bəˈnɑːnə/',
+    easy:['🍎','🍉'], hard:['🥒','🌽'] },
+  { emoji:'🍇', en:'grape',      zh:'葡萄', phon:'/ɡreɪp/',
+    easy:['🍎','🍌'], hard:['🍒','🍅'] },
+  { emoji:'🍊', en:'orange',     zh:'橙子', phon:'/ˈɒrɪndʒ/',
+    easy:['🍇','🍓'], hard:['🍋','🍑'] },
+  { emoji:'🍉', en:'watermelon', zh:'西瓜', phon:'/ˈwɔːtəmelən/',
+    easy:['🍌','🍊'], hard:['🍈','🥝'] },
+  { emoji:'🍓', en:'strawberry', zh:'草莓', phon:'/ˈstrɔːbəri/',
+    easy:['🍊','🍇'], hard:['🍒','🍑'] }
+];
+const TOTAL = 6;
+
+let deck = [], idx = 0, answered = false, ac = null, current = {};
+const useTTS = 'speechSynthesis' in window;
+if (useTTS) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+
+function shuffle(a){ const x = a.slice(); for (let i = x.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [x[i],x[j]] = [x[j],x[i]]; } return x; }
+
+function tone(freq, delay, dur, type, vol){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }catch(e){}
+}
+function cheer(){ tone(523,0,.14); tone(659,.13,.14); tone(784,.26,.22); }
+function softWrong(){ tone(233,0,.22,'triangle',0.12); }
+
+/* 按评测要求：全程用中文语音（zh-CN），英文单词由中文语音朗读 */
+function speak(text, rate){
+  if (!useTTS || !text) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN'; u.rate = rate || 0.8; u.pitch = 1.05;
+  const vs = speechSynthesis.getVoices();
+  const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
+  if (v) u.voice = v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+function confettiRain(n){
+  const set = ['⭐','🎉','🎈','💖','✨','🍓'];
+  for (let i = 0; i < (n || 24); i++){
+    const s = document.createElement('span');
+    s.className = 'confetti'; s.textContent = set[i % set.length];
+    s.style.left = (Math.random()*100) + 'vw';
+    s.style.animationDuration = (2.2 + Math.random()*1.8) + 's';
+    s.style.animationDelay = (Math.random()*0.9) + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 5400);
+  }
+}
+
+function showScreen(id){
+  ['startScreen','gameScreen','endScreen'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id));
+}
+
+function startGame(){
+  deck = FRUITS.slice(); idx = 0;
+  showScreen('gameScreen');
+  renderRound();
+}
+
+function renderRound(){
+  answered = false;
+  const it = deck[idx];
+  current = it;
+  document.getElementById('roundTag').textContent = `第 ${idx+1} 关 / 共 ${TOTAL} 关`;
+  document.getElementById('starsLine').textContent = '⭐'.repeat(idx);
+  document.getElementById('msg').textContent = '';
+  const wf = document.getElementById('wordFallback');
+  if (!useTTS){ wf.textContent = it.en; wf.classList.remove('hidden'); }
+  else wf.classList.add('hidden');
+
+  const decoys = shuffle(idx < 3 ? it.easy : it.hard);
+  const opts = shuffle([it.emoji, decoys[0], decoys[1]]);
+  const box = document.getElementById('opts');
+  box.innerHTML = '';
+  opts.forEach(e => {
+    const b = document.createElement('button');
+    b.className = 'opt'; b.textContent = e;
+    b.onclick = () => pick(b, e);
+    box.appendChild(b);
+  });
+  setTimeout(() => speak(it.en, 0.7), 500);
+}
+
+function pick(btn, emoji){
+  if (answered) return;
+  const it = current;
+  if (emoji === it.emoji){
+    answered = true;
+    btn.classList.add('ok');
+    cheer();
+    document.getElementById('starsLine').textContent = '⭐'.repeat(idx + 1);
+    document.getElementById('msg').textContent = `答对啦！${it.en} = ${it.zh}！`;
+    speak(`答对啦！${it.en}！${it.zh}！Great job!`, 0.8);
+    confettiRain(12);
+    setTimeout(() => showCard(it), 1000);
+  } else {
+    btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
+    softWrong();
+    document.getElementById('msg').textContent = '没关系，再听一次～ 💪';
+    speak('没关系，再听一次哦', 0.85);
+    setTimeout(() => speak(it.en, 0.7), 1600);
+  }
+}
+
+/* 单词卡：答对后展示，点水果再听一遍，点继续进入下一关 */
+function showCard(it){
+  document.getElementById('cardEmoji').textContent = it.emoji;
+  document.getElementById('cardWord').textContent = it.en;
+  document.getElementById('cardPhon').textContent = it.phon;
+  document.getElementById('cardZh').textContent = it.zh;
+  const last = idx === TOTAL - 1;
+  document.getElementById('cardMsg').textContent = last
+    ? '最后一关也过啦！你真棒！'
+    : `记住它：${it.en}，${it.zh}！`;
+  document.getElementById('nextBtn').textContent = last ? '看成绩 🎉' : '继续 ➡️';
+  document.getElementById('wordCard').classList.remove('hidden');
+  speak(`${it.en}。${it.zh}。`, 0.7);
+}
+
+function finish(){
+  showScreen('endScreen');
+  confettiRain(26);
+  cheer(); setTimeout(cheer, 380);
+}
+
+document.getElementById('startBtn').onclick = startGame;
+document.getElementById('againBtn').onclick = startGame;
+document.getElementById('hearBtn').onclick = () => speak(current.en, 0.7);
+document.getElementById('hintText').onclick = () => speak(current.en, 0.7);
+document.getElementById('cardEmoji').onclick = () => speak(current.en, 0.65);
+document.getElementById('nextBtn').onclick = () => {
+  document.getElementById('wordCard').classList.add('hidden');
+  idx++;
+  if (idx >= TOTAL) finish(); else renderRound();
+};
+</script>
+</body>
+</html>

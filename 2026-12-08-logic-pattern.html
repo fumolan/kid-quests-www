@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>小小思维闯关 · 找规律篇</title>
+<style>
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  html,body { height:100%; }
+  body { margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:linear-gradient(180deg,#fff1e0 0%,#fff9f2 55%,#fff6e6 100%);
+         display:flex; align-items:center; justify-content:center; user-select:none; touch-action:manipulation; overflow:hidden; }
+  .card { text-align:center; width:94%; max-width:600px; padding:18px; }
+  .title { font-size:30px; color:#a84b0a; font-weight:800; margin:6px 0 2px; }
+  .sub { color:#b57f4a; font-size:15px; margin:4px 0 22px; }
+  .round-tag { display:inline-block; background:#ffffffcc; color:#a84b0a; font-weight:700; font-size:19px; padding:8px 20px; border-radius:999px; box-shadow:0 3px 10px rgba(168,75,10,.12); }
+  .phase-tag { display:inline-block; margin-left:8px; background:#fff3bf; color:#8a6d00; font-weight:800; font-size:17px; padding:8px 16px; border-radius:999px; }
+  .hear { font-size:42px; margin:8px 0 0; background:none; border:none; cursor:pointer; }
+  .hint { color:#a8825a; font-size:16px; margin:6px 0 10px; font-weight:700; }
+  .seq { display:flex; gap:6px; justify-content:center; align-items:center; flex-wrap:wrap; margin:10px auto 4px; width:min(480px,92vw); }
+  .seqitem { font-size:38px; line-height:1; }
+  .seqmark { font-size:34px; font-weight:900; color:#e8590c; width:52px; height:52px; display:flex; align-items:center; justify-content:center;
+             border:4px dashed #ffa94d; border-radius:16px; background:#fff; }
+  .opts { display:flex; gap:14px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+  .opt { background:#fff; border:5px solid #ffd8a8; border-radius:24px; padding:12px 22px; cursor:pointer; box-shadow:0 5px 14px rgba(168,75,10,.10); min-width:96px; font-size:44px; line-height:1.1; }
+  .opt.ok { border-color:#37c978; background:#e9fff2; animation:pop .45s; }
+  .opt.no { animation:shake .4s; border-color:#ff6b6b; }
+  .grid4 { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; width:min(340px,86vw); margin:10px auto 4px; }
+  .cellbtn { font-size:46px; line-height:1.1; background:#fff; border:5px solid #ffd8a8; border-radius:22px; padding:12px 0; cursor:pointer; box-shadow:0 5px 14px rgba(168,75,10,.10); }
+  .cellbtn.ok { border-color:#37c978; background:#e9fff2; animation:pop .45s; }
+  .cellbtn.no { animation:shake .4s; border-color:#ff6b6b; }
+  .boxes { display:flex; gap:14px; justify-content:center; margin:12px auto 4px; width:min(430px,92vw); }
+  .cmbbox { flex:1; background:#fff; border:5px solid #ffd8a8; border-radius:22px; padding:16px 10px; font-size:26px; line-height:1.5;
+            word-break:break-all; cursor:pointer; box-shadow:0 5px 14px rgba(168,75,10,.10); min-height:120px;
+            display:flex; align-items:center; justify-content:center; }
+  .cmbbox.ok { border-color:#37c978; background:#e9fff2; animation:pop .45s; }
+  .cmbbox.no { animation:shake .4s; border-color:#ff6b6b; }
+  .msg { font-size:20px; color:#a84b0a; font-weight:800; min-height:30px; margin-top:12px; }
+  .stars-line { font-size:26px; min-height:36px; margin-top:6px; }
+  .big { font-size:2rem; padding:16px 50px; border-radius:999px; border:none; background:#f76707; color:#fff; font-weight:800; box-shadow:0 6px 0 #cf4f04; cursor:pointer; }
+  .big:active { transform:translateY(4px); box-shadow:0 2px 0 #cf4f04; }
+  .end-emoji { font-size:62px; }
+  .end-stars { font-size:40px; margin:10px 0; }
+  .end-msg { font-size:20px; color:#a84b0a; font-weight:700; margin-bottom:24px; line-height:1.55; }
+  .hidden { display:none; }
+  .confetti { position:fixed; top:-40px; font-size:28px; animation:fall linear forwards; pointer-events:none; z-index:9; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(360deg); } }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.25)} 100%{transform:scale(1)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+</style>
+</head>
+<body>
+<div class="card" id="startScreen">
+  <div class="end-emoji">🧩</div>
+  <h1 class="title">小小思维闯关 · 找规律篇</h1>
+  <p class="sub">找规律、找不同、比多少，12 关赢 ⭐</p>
+  <p class="hint">🔊 全程有声音 · 这一篇不比谁记得多，比谁看得仔细 👀</p>
+  <button class="big" id="startBtn">开始闯关</button>
+</div>
+
+<div class="card hidden" id="gameScreen">
+  <div><span class="round-tag" id="roundTag">第 1 关</span><span class="phase-tag" id="phaseTag">🧩 找规律</span></div>
+  <button class="hear" id="hearBtn" title="再听一次">🔊</button>
+  <p class="hint" id="hintText"></p>
+  <div id="questionArea"></div>
+  <div class="msg" id="msg"></div>
+  <div class="stars-line" id="starsLine"></div>
+</div>
+
+<div class="card hidden" id="endScreen">
+  <div class="end-emoji">🎉</div>
+  <div class="end-stars">⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐</div>
+  <p class="end-msg">闯关成功！快告诉爸爸：<br>“我会自己找规律啦！给我加 1 颗星 ⭐”</p>
+  <button class="big" id="againBtn">再玩一次</button>
+</div>
+
+<script>
+const TOTAL = 12;
+const POOL = ['🍎','🍌','🍇','🍓','⭐','🌸','🚗','🐟','🎈','🔺','🔵','🟩','🍪','🌻'];
+
+const CATS = [
+  { name:'水果',   items:['🍎','🍌','🍇','🍓','🍊','🍉','🍑'] },
+  { name:'蔬菜',   items:['🥕','🥦','🌽','🍅','🥬','🥒'] },
+  { name:'交通工具', items:['🚗','🚌','🚲','🚂','✈️','🚕'] },
+  { name:'动物',   items:['🐶','🐱','🐰','🐻','🐼','🦁'] }
+];
+
+let deck = [], idx = 0, answered = false, ac = null, current = {};
+const useTTS = 'speechSynthesis' in window;
+if (useTTS) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+
+function rnd(n){ return Math.floor(Math.random()*n); }
+function shuffle(a){ const x = a.slice(); for (let i = x.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [x[i],x[j]] = [x[j],x[i]]; } return x; }
+
+function tone(freq, delay, dur, type, vol){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }catch(e){}
+}
+function cheer(){ tone(523,0,.14); tone(659,.13,.14); tone(784,.26,.22); }
+function softWrong(){ tone(233,0,.22,'triangle',0.12); }
+
+function speak(text){
+  if (!useTTS || !text) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN'; u.rate = 0.9; u.pitch = 1.1;
+  const vs = speechSynthesis.getVoices();
+  const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
+  if (v) u.voice = v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+function confettiRain(){
+  const set = ['⭐','🎉','🎈','💖','✨','🧩'];
+  for (let i = 0; i < 26; i++){
+    const s = document.createElement('span');
+    s.className = 'confetti'; s.textContent = set[i % set.length];
+    s.style.left = (Math.random()*100) + 'vw';
+    s.style.animationDuration = (2.2 + Math.random()*1.8) + 's';
+    s.style.animationDelay = (Math.random()*0.9) + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 5400);
+  }
+}
+
+function showScreen(id){
+  ['startScreen','gameScreen','endScreen'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id));
+}
+
+/* ---------- 三种题型 ---------- */
+
+// 1. 找规律：AB / ABC / AABB / ABB 四种模式
+function genPattern(){
+  const type = ['AB','ABC','AABB','ABB'][rnd(4)];
+  const pick3 = shuffle(POOL).slice(0, 3);
+  let unit;
+  if (type === 'AB')        unit = [pick3[0], pick3[1]];
+  else if (type === 'ABC')  unit = [pick3[0], pick3[1], pick3[2]];
+  else if (type === 'AABB') unit = [pick3[0], pick3[0], pick3[1], pick3[1]];
+  else                     unit = [pick3[0], pick3[1], pick3[1]];
+
+  const revealed = unit.length * 2 + rnd(unit.length);   // 露出多少个，决定答案落在哪一位
+  const seq = [];
+  for (let i = 0; i <= revealed; i++) seq.push(unit[i % unit.length]);
+  const answer = seq.pop();                              // 最后一个作为待选答案
+
+  const used = Array.from(new Set(unit));
+  const pool = shuffle(used.filter(x => x !== answer)).concat(
+               shuffle(POOL.filter(x => used.indexOf(x) < 0)));
+  const opts = [answer];
+  for (const d of pool){
+    if (opts.length >= 3) break;
+    if (opts.indexOf(d) < 0) opts.push(d);
+  }
+
+  return { kind:'pattern', seq:seq, ans:answer, opts:shuffle(opts),
+           q:'看一看，后面应该是什么呀？' };
+}
+
+// 2. 找不同：三个同一类 + 一个别类
+function genOdd(){
+  const pair = shuffle(CATS).slice(0, 2);
+  const main = pair[0], other = pair[1];
+  const three = shuffle(main.items).slice(0, 3);
+  const odd = shuffle(other.items)[0];
+  return { kind:'odd', main:main.name, oddItem:odd, three:three,
+           ans:odd, opts:shuffle(three.concat([odd])),
+           q:`哪一个不是${main.name}？` };
+}
+
+// 3. 比多少：两堆数量差 1~4
+function genCompare(){
+  const thing = POOL[rnd(POOL.length)];
+  const a = 3 + rnd(6);
+  let b = a + (Math.random() < 0.5 ? 1 : -1) * (1 + rnd(4));
+  if (b < 2) b = a + 1 + rnd(3);
+  if (b > 11) b = a - 1 - rnd(3);
+  if (b < 2) b = 2;
+  const more = a > b ? 'left' : 'right';
+  return { kind:'cmp', thing:thing, a:a, b:b, ans:more,
+           q:'哪一边的水果多呀？点一下那一边 👇' };
+}
+
+/* ---------- 渲染 ---------- */
+
+function render(){
+  const qa = document.getElementById('questionArea');
+  qa.innerHTML = '';
+  const q = current;
+
+  if (q.kind === 'pattern'){
+    document.getElementById('phaseTag').textContent = '🧩 找规律';
+    const seq = document.createElement('div');
+    seq.className = 'seq';
+    q.seq.forEach(e => {
+      const s = document.createElement('span');
+      s.className = 'seqitem'; s.textContent = e;
+      seq.appendChild(s);
+    });
+    const mark = document.createElement('span');
+    mark.className = 'seqmark'; mark.textContent = '?';
+    seq.appendChild(mark);
+    qa.appendChild(seq);
+
+    const box = document.createElement('div');
+    box.className = 'opts';
+    q.opts.forEach(o => {
+      const b = document.createElement('button');
+      b.className = 'opt'; b.textContent = o;
+      b.onclick = () => pick(b, o);
+      box.appendChild(b);
+    });
+    qa.appendChild(box);
+    document.getElementById('hintText').textContent = '什么在重复？后面该接哪个？点一点 👇';
+
+  } else if (q.kind === 'odd'){
+    document.getElementById('phaseTag').textContent = '🔍 找不同';
+    const g = document.createElement('div');
+    g.className = 'grid4';
+    q.opts.forEach(o => {
+      const b = document.createElement('button');
+      b.className = 'cellbtn'; b.textContent = o;
+      b.onclick = () => pick(b, o);
+      g.appendChild(b);
+    });
+    qa.appendChild(g);
+    document.getElementById('hintText').textContent = q.q + ' 点一点 👇';
+
+  } else {
+    document.getElementById('phaseTag').textContent = '⚖️ 比多少';
+    const row = document.createElement('div');
+    row.className = 'boxes';
+    [['left', q.a], ['right', q.b]].forEach(([side, n]) => {
+      const b = document.createElement('button');
+      b.className = 'cmbbox';
+      b.textContent = q.thing.repeat(n);
+      b.onclick = () => pick(b, side);
+      row.appendChild(b);
+    });
+    qa.appendChild(row);
+    document.getElementById('hintText').textContent = '数一数，哪边多？点一下那一边 👇';
+  }
+}
+
+function renderRound(){
+  answered = false;
+  const r = deck[idx];
+  if (r.kind === 'pattern')      current = genPattern();
+  else if (r.kind === 'odd')     current = genOdd();
+  else                           current = genCompare();
+
+  document.getElementById('roundTag').textContent = `第 ${idx+1} 关 / 共 ${TOTAL} 关`;
+  document.getElementById('starsLine').textContent = '⭐'.repeat(idx);
+  document.getElementById('msg').textContent = '';
+  render();
+  setTimeout(() => speak(current.q), 500);
+}
+
+function startGame(){
+  deck = Array.from({ length:6 }, () => ({ kind:'pattern' }))
+       .concat(Array.from({ length:3 }, () => ({ kind:'odd' })))
+       .concat(Array.from({ length:3 }, () => ({ kind:'cmp' })));
+  idx = 0;
+  showScreen('gameScreen');
+  renderRound();
+}
+
+function pick(btn, chosen){
+  if (answered) return;
+  if (chosen === current.ans){
+    answered = true;
+    btn.classList.add('ok');
+    cheer();
+    let ok = '答对啦！';
+    if (current.kind === 'pattern')    ok = '答对啦！规律被你找到了！';
+    else if (current.kind === 'odd')   ok = `答对啦！这个不是${current.main}！`;
+    else                               ok = '答对啦！这边多！';
+    document.getElementById('msg').textContent = ok;
+    document.getElementById('starsLine').textContent = '⭐'.repeat(idx + 1);
+    speak(ok);
+    setTimeout(() => { idx++; if (idx >= TOTAL) finish(); else renderRound(); }, 1200);
+  } else {
+    btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
+    softWrong();
+    document.getElementById('msg').textContent = '再看看，慢慢来 💪';
+    speak('再看看哦，慢慢来');
+  }
+}
+
+function finish(){
+  showScreen('endScreen');
+  confettiRain();
+  cheer(); setTimeout(cheer, 380);
+}
+
+document.getElementById('startBtn').onclick = startGame;
+document.getElementById('againBtn').onclick = startGame;
+document.getElementById('hearBtn').onclick = () => speak(current.q || '');
+</script>
+</body>
+</html>

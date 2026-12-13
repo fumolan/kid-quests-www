@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>小小常识闯关 · 生活篇</title>
+<style>
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  html,body { height:100%; }
+  body { margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:linear-gradient(180deg,#e6fbf0 0%,#f7fffb 55%,#eefcf3 100%);
+         display:flex; align-items:center; justify-content:center; user-select:none; touch-action:manipulation; overflow:hidden; }
+  .card { text-align:center; width:94%; max-width:580px; padding:18px; }
+  .title { font-size:30px; color:#1f7a3f; font-weight:800; margin:6px 0 2px; }
+  .sub { color:#5c9e75; font-size:15px; margin:4px 0 22px; }
+  .round-tag { display:inline-block; background:#ffffffcc; color:#1f7a3f; font-weight:700; font-size:19px; padding:8px 20px; border-radius:999px; box-shadow:0 3px 10px rgba(31,122,63,.12); }
+  .phase-tag { display:inline-block; margin-left:8px; background:#d3f9d8; color:#2b8a3e; font-weight:800; font-size:17px; padding:8px 16px; border-radius:999px; }
+  .hear { font-size:42px; margin:10px 0 0; background:none; border:none; cursor:pointer; }
+  .hint { color:#62997a; font-size:17px; margin:6px 0 12px; font-weight:700; }
+  .opts { display:flex; gap:14px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
+  .opt { background:#fff; border:5px solid #b2f2bb; border-radius:24px; padding:12px 16px; cursor:pointer; box-shadow:0 5px 14px rgba(31,122,63,.10); min-width:104px; }
+  .opt .emj { font-size:46px; line-height:1.15; }
+  .opt .nm { font-size:13px; color:#6b9b80; font-weight:700; margin-top:2px; }
+  .opt.ok { border-color:#37c978; background:#e9fff2; animation:pop .45s; }
+  .opt.no { animation:shake .4s; border-color:#ff6b6b; }
+  .msg { font-size:21px; color:#1f7a3f; font-weight:800; min-height:32px; margin-top:12px; line-height:1.4; }
+  .stars-line { font-size:26px; min-height:36px; margin-top:6px; }
+  .big { font-size:2rem; padding:16px 50px; border-radius:999px; border:none; background:#2f9e44; color:#fff; font-weight:800; box-shadow:0 6px 0 #237a33; cursor:pointer; }
+  .big:active { transform:translateY(4px); box-shadow:0 2px 0 #237a33; }
+  .end-emoji { font-size:62px; }
+  .end-stars { font-size:40px; margin:10px 0; }
+  .end-msg { font-size:20px; color:#1f7a3f; font-weight:700; margin-bottom:24px; line-height:1.55; }
+  .hidden { display:none; }
+  .confetti { position:fixed; top:-40px; font-size:28px; animation:fall linear forwards; pointer-events:none; z-index:9; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(360deg); } }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.25)} 100%{transform:scale(1)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+</style>
+</head>
+<body>
+<div class="card" id="startScreen">
+  <div class="end-emoji">🌏</div>
+  <h1 class="title">小小常识闯关 · 生活篇</h1>
+  <p class="sub">东西怎么用、季节怎么变，12 关赢 ⭐</p>
+  <p class="hint">🔊 全程有声音 · 前四关找工具，中四关认季节，后四关生活小判断</p>
+  <button class="big" id="startBtn">开始闯关</button>
+</div>
+
+<div class="card hidden" id="gameScreen">
+  <div><span class="round-tag" id="roundTag">第 1 关</span><span class="phase-tag" id="phaseTag">🧰 找工具</span></div>
+  <button class="hear" id="hearBtn" title="再听一次">🔊</button>
+  <p class="hint" id="hintText"></p>
+  <div class="opts" id="opts"></div>
+  <div class="msg" id="msg"></div>
+  <div class="stars-line" id="starsLine"></div>
+</div>
+
+<div class="card hidden" id="endScreen">
+  <div class="end-emoji">🎉</div>
+  <div class="end-stars">⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐</div>
+  <p class="end-msg">闯关成功！快告诉爸爸：<br>“我认识好多生活里的东西啦！给我加 1 颗星 ⭐”</p>
+  <button class="big" id="againBtn">再玩一次</button>
+</div>
+
+<script>
+const TOTAL = 12;
+
+/* 1. 用途配对：这件事要用哪个东西？ */
+const USES = [
+  { q:'下雨了，要用哪个挡雨呀？', items:[{e:'🌂',n:'雨伞'},{e:'🕶️',n:'墨镜'},{e:'🧢',n:'帽子'}], ans:'🌂' },
+  { q:'想画画，用哪个呀？',       items:[{e:'🖌️',n:'画笔'},{e:'🍴',n:'叉子'},{e:'📏',n:'尺子'}], ans:'🖌️' },
+  { q:'要把纸剪开，用哪个呀？',   items:[{e:'✂️',n:'剪刀'},{e:'🥄',n:'勺子'},{e:'🔨',n:'锤子'}], ans:'✂️' },
+  { q:'要给妈妈打电话，用哪个呀？', items:[{e:'📱',n:'手机'},{e:'📺',n:'电视'},{e:'🖨️',n:'打印机'}], ans:'📱' },
+  { q:'手脏了，用哪个洗手呀？',   items:[{e:'🧼',n:'香皂'},{e:'🍬',n:'糖果'},{e:'🧦',n:'袜子'}], ans:'🧼' },
+  { q:'天黑了，用哪个照亮呀？',   items:[{e:'💡',n:'灯泡'},{e:'🧊',n:'冰块'},{e:'🎈',n:'气球'}], ans:'💡' }
+];
+
+/* 2. 季节天气：四个季节固定选项 */
+const SEASON_OPTS = [
+  { e:'🌸', n:'春天' },
+  { e:'☀️', n:'夏天' },
+  { e:'🍂', n:'秋天' },
+  { e:'❄️', n:'冬天' }
+];
+const SEASONS = [
+  { q:'什么时候会下雪呀？',       ans:'❄️', why:'下雪是冬天！' },
+  { q:'什么时候花儿都开了？',     ans:'🌸', why:'花开是春天！' },
+  { q:'很热很热，可以去游泳，是什么季节？', ans:'☀️', why:'最热是夏天！' },
+  { q:'树叶变黄了，一片片落下来，是什么季节？', ans:'🍂', why:'落叶是秋天！' }
+];
+
+/* 3. 生活小判断 */
+const JUDGE = [
+  { q:'哪个对牙齿好呀？',           items:[{e:'🥕',n:'胡萝卜'},{e:'🍬',n:'糖果'},{e:'🥤',n:'汽水'}], ans:'🥕', why:'蔬菜对牙齿好！' },
+  { q:'天冷了，出门要穿哪个？',     items:[{e:'🧥',n:'外套'},{e:'🩳',n:'短裤'},{e:'👕',n:'短袖'}], ans:'🧥', why:'冷天穿厚外套！' },
+  { q:'哪个会飞呀？',               items:[{e:'🐦',n:'小鸟'},{e:'🐟',n:'小鱼'},{e:'🐢',n:'乌龟'}], ans:'🐦', why:'小鸟有翅膀会飞！' },
+  { q:'小树苗长大最需要什么？',     items:[{e:'💧',n:'水'},{e:'🍬',n:'糖果'},{e:'🪨',n:'石头'}], ans:'💧', why:'浇水才长大！' },
+  { q:'哪个要放进冰箱里？',         items:[{e:'🍦',n:'冰淇淋'},{e:'🧸',n:'小熊'},{e:'📚',n:'书'}], ans:'🍦', why:'冰淇淋要冷藏！' },
+  { q:'过马路要看哪个灯？',         items:[{e:'🚦',n:'红绿灯'},{e:'🎄',n:'圣诞树'},{e:'🎈',n:'气球'}], ans:'🚦', why:'红灯停，绿灯行！' }
+];
+
+let deck = [], idx = 0, answered = false, ac = null, current = {};
+const useTTS = 'speechSynthesis' in window;
+if (useTTS) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+
+function rnd(n){ return Math.floor(Math.random()*n); }
+function shuffle(a){ const x = a.slice(); for (let i = x.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [x[i],x[j]] = [x[j],x[i]]; } return x; }
+
+function tone(freq, delay, dur, type, vol){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }catch(e){}
+}
+function cheer(){ tone(523,0,.14); tone(659,.13,.14); tone(784,.26,.22); }
+function softWrong(){ tone(233,0,.22,'triangle',0.12); }
+
+function speak(text){
+  if (!useTTS || !text) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN'; u.rate = 0.85; u.pitch = 1.1;
+  const vs = speechSynthesis.getVoices();
+  const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
+  if (v) u.voice = v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+function confettiRain(){
+  const set = ['⭐','🎉','🎈','💖','🌿','✨'];
+  for (let i = 0; i < 26; i++){
+    const s = document.createElement('span');
+    s.className = 'confetti'; s.textContent = set[i % set.length];
+    s.style.left = (Math.random()*100) + 'vw';
+    s.style.animationDuration = (2.2 + Math.random()*1.8) + 's';
+    s.style.animationDelay = (Math.random()*0.9) + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 5400);
+  }
+}
+
+function showScreen(id){
+  ['startScreen','gameScreen','endScreen'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id));
+}
+
+function startGame(){
+  deck = shuffle(USES).slice(0,4).map(x => ({ kind:'use', item:x }))
+       .concat(shuffle(SEASONS).slice(0,4).map(x => ({ kind:'season', item:x })))
+       .concat(shuffle(JUDGE).slice(0,4).map(x => ({ kind:'judge', item:x })));
+  idx = 0;
+  showScreen('gameScreen');
+  renderRound();
+}
+
+function renderRound(){
+  answered = false;
+  const r = deck[idx], it = r.item;
+  document.getElementById('roundTag').textContent = `第 ${idx+1} 关 / 共 ${TOTAL} 关`;
+  document.getElementById('starsLine').textContent = '⭐'.repeat(idx);
+  document.getElementById('msg').textContent = '';
+
+  const box = document.getElementById('opts');
+  box.innerHTML = '';
+
+  let items;
+  if (r.kind === 'season'){
+    document.getElementById('phaseTag').textContent = '🍂 认季节';
+    items = shuffle(SEASON_OPTS);
+    current = { kind:'season', q:it.q, ans:it.ans, why:it.why };
+  } else {
+    document.getElementById('phaseTag').textContent = r.kind === 'use' ? '🧰 找工具' : '💡 想一想';
+    items = shuffle(it.items);
+    current = { kind:r.kind, q:it.q, ans:it.ans, why:it.why || '' };
+  }
+
+  document.getElementById('hintText').textContent = it.q + ' 点一点 👇';
+
+  items.forEach(o => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.innerHTML = `<div class="emj">${o.e}</div><div class="nm">${o.n}</div>`;
+    b.onclick = () => pick(b, o.e);
+    box.appendChild(b);
+  });
+
+  setTimeout(() => speak(it.q), 500);
+}
+
+function pick(btn, chosen){
+  if (answered) return;
+  if (chosen === current.ans){
+    answered = true;
+    btn.classList.add('ok');
+    cheer();
+    const ok = current.why || '答对啦！';
+    document.getElementById('msg').textContent = ok;
+    document.getElementById('starsLine').textContent = '⭐'.repeat(idx + 1);
+    speak('答对啦！' + ok);
+    setTimeout(() => { idx++; if (idx >= TOTAL) finish(); else renderRound(); }, 1500);
+  } else {
+    btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
+    softWrong();
+    document.getElementById('msg').textContent = '再想一想，你可以的 💪';
+    speak('再想一想哦');
+  }
+}
+
+function finish(){
+  showScreen('endScreen');
+  confettiRain();
+  cheer(); setTimeout(cheer, 380);
+}
+
+document.getElementById('startBtn').onclick = startGame;
+document.getElementById('againBtn').onclick = startGame;
+document.getElementById('hearBtn').onclick = () => speak(current.q || '');
+</script>
+</body>
+</html>

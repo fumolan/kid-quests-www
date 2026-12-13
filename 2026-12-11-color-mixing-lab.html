@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>颜色混合实验室 · 艺术音乐</title>
+<style>
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  html,body { height:100%; }
+  body { margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:linear-gradient(180deg,#e6fcf5 0%,#fff0f6 55%,#fff9db 100%);
+         display:flex; align-items:center; justify-content:center; user-select:none; touch-action:manipulation; overflow:hidden; }
+  .card { text-align:center; width:94%; max-width:640px; padding:14px; }
+  .title { font-size:36px; font-weight:800; margin:6px 0 2px; color:#495057; letter-spacing:2px; }
+  .title .c1{color:#fa5252} .c2{color:#fd7e14} .c3{color:#40c057} .c4{color:#339af0} .c5{color:#9c36b5} .c6{color:#f783ac} .c7{color:#22b8cf}
+  .sub { color:#9c7ab8; font-size:17px; margin:4px 0 16px; font-weight:700; }
+  .round-tag { display:inline-block; background:#ffffffcc; color:#862e9c; font-weight:700; font-size:19px; padding:8px 20px; border-radius:999px; box-shadow:0 3px 10px rgba(134,46,156,.12); }
+  .phase-tag { display:inline-block; margin-left:8px; background:#f3f0ff; color:#7048e8; font-weight:800; font-size:17px; padding:8px 16px; border-radius:999px; }
+  /* 实验台 */
+  .scene { position:relative; height:252px; border-radius:26px; margin:10px 0 2px; overflow:hidden; cursor:pointer;
+           background:linear-gradient(180deg,#ffffff 0%,#f1f3f5 100%);
+           box-shadow:inset 0 0 0 5px #ffffffaa, 0 4px 14px rgba(134,46,156,.10); }
+  .bucket { position:absolute; width:88px; text-align:center; cursor:pointer; z-index:3;
+            transition:transform var(--td,.9s) cubic-bezier(.34,1.3,.5,1); }
+  .bucket .pail { position:relative; margin:16px auto 0; width:78px; height:64px; background:var(--c);
+                  border-radius:10px 10px 30px 30px;
+                  box-shadow:inset 0 -10px 0 rgba(0,0,0,.15), inset 0 8px 0 rgba(255,255,255,.30); }
+  .bucket .pail::before { content:''; position:absolute; left:50%; top:-18px; transform:translateX(-50%);
+                  width:54px; height:26px; border:5px solid #adb5bd; border-bottom:none; border-radius:26px 26px 0 0; }
+  .bucket .pail::after { content:''; position:absolute; left:-7px; right:-7px; top:-8px; height:13px; border-radius:8px; background:rgba(0,0,0,.22); }
+  .bucket .bname { margin-top:6px; display:inline-block; background:#ffffffd9; border:2px solid #dee2e6; color:#495057;
+                   font-weight:800; font-size:17px; padding:3px 12px; border-radius:999px; }
+  .bucket.boing .pail { animation:boing .45s; }
+  @keyframes boing { 0%{transform:scale(1)} 40%{transform:scale(1.16) rotate(-5deg)} 100%{transform:scale(1)} }
+  .bucket.tiltA { transform:translate(120px,46px) rotate(118deg); }
+  .bucket.tiltB { transform:translate(-120px,46px) rotate(-118deg); }
+  .plus { position:absolute; left:37%; top:46px; font-size:46px; font-weight:800; color:#868e96; z-index:2; }
+  .qmark { position:absolute; left:50%; top:96px; transform:translateX(-50%); font-size:46px; z-index:2; animation:qbob 1.6s ease-in-out infinite; }
+  @keyframes qbob { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(-8px)} }
+  .qmark.bye { animation:qbye .5s forwards; }
+  @keyframes qbye { to { transform:translateX(-50%) translateY(-34px) scale(.4); opacity:0; } }
+  .stream { position:absolute; top:98px; width:13px; height:56px; border-radius:8px; background:var(--c); display:none; z-index:2;
+            box-shadow:inset 0 6px 0 rgba(255,255,255,.35); }
+  .stream.on { display:block; animation:sway .5s ease-in-out infinite; transform-origin:top center; }
+  @keyframes sway { 0%,100%{transform:rotate(4deg)} 50%{transform:rotate(-4deg)} }
+  #stmA { left:calc(50% - 46px); } #stmB { left:calc(50% + 32px); }
+  .beaker { position:absolute; left:50%; bottom:6px; transform:translateX(-50%); width:150px; height:112px;
+            border:5px solid #74c0fc; border-top-width:3px; border-radius:12px 12px 26px 26px;
+            background:rgba(255,255,255,.6); overflow:hidden; z-index:1; }
+  .beaker::before { content:''; position:absolute; left:10px; top:16px; width:8px; height:26px; border-radius:4px;
+            background:#ffffffcc; box-shadow:0 42px 0 #ffffffcc; }
+  .fill { position:absolute; bottom:0; left:0; right:0; height:0%; }
+  .bubbox { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+  .bub { position:absolute; bottom:-16px; border-radius:50%; background:rgba(255,255,255,.9); animation:bubup 1.2s linear infinite; }
+  @keyframes bubup { to { transform:translateY(-130px); opacity:0; } }
+  /* 选项与提示 */
+  .hear { font-size:42px; margin:6px 0 0; background:none; border:none; cursor:pointer; }
+  .hint { color:#9c6bb5; font-size:18px; margin:4px 0 10px; font-weight:700; line-height:1.45; cursor:pointer; }
+  .opts { display:flex; gap:14px; justify-content:center; margin-top:4px; flex-wrap:wrap; }
+  .opt { background:#fff; border:5px solid #fcc2d7; border-radius:24px; padding:10px 12px 8px; cursor:pointer;
+         box-shadow:0 5px 14px rgba(134,46,156,.10); }
+  .opt .dot { width:92px; height:92px; border-radius:50%;
+              box-shadow:inset 0 0 0 3px rgba(0,0,0,.10), inset 0 -12px 0 rgba(0,0,0,.07), 0 5px 12px rgba(0,0,0,.15); }
+  .opt .nm { font-size:16px; color:#868e96; font-weight:800; margin-top:5px; }
+  .opt.ok { border-color:#f783ac; background:#fff0f6; animation:pop .45s; }
+  .opt.no { animation:shake .4s; border-color:#fa5252; }
+  .opt.glow { border-color:#ffd43b; animation:glowp 1s infinite; }
+  @keyframes glowp { 0%,100%{ box-shadow:0 0 0 0 rgba(255,212,59,.9);} 50%{ box-shadow:0 0 0 14px rgba(255,212,59,0);} }
+  .result-card { background:#fff; border:6px solid #ffd43b; border-radius:26px; padding:12px 16px; margin-top:8px;
+                 box-shadow:0 6px 16px rgba(255,212,59,.30); animation:pop .5s; cursor:pointer; }
+  .rc-dot { width:92px; height:92px; border-radius:50%; margin:0 auto;
+            box-shadow:inset 0 0 0 3px rgba(0,0,0,.10), inset 0 -12px 0 rgba(0,0,0,.08), 0 5px 12px rgba(0,0,0,.15); }
+  .rc-name { font-size:30px; font-weight:800; color:#495057; margin-top:6px; }
+  .rc-chant { font-size:19px; color:#e8590c; font-weight:700; margin-top:4px; line-height:1.5; }
+  .msg { font-size:21px; color:#862e9c; font-weight:800; min-height:32px; margin-top:10px; line-height:1.4; }
+  .stars-line { font-size:26px; min-height:36px; margin-top:4px; }
+  .big { font-size:1.6rem; padding:14px 44px; border-radius:999px; border:none; background:#7048e8; color:#fff;
+         font-weight:800; box-shadow:0 6px 0 #5f3dc4; cursor:pointer; margin-top:8px; }
+  .big:active { transform:translateY(4px); box-shadow:0 2px 0 #5f3dc4; }
+  .end-emoji, .logo-emoji { font-size:62px; }
+  .end-stars { font-size:40px; margin:10px 0; }
+  .end-msg { font-size:19px; color:#862e9c; font-weight:700; margin-bottom:14px; line-height:1.6; }
+  .palette { display:flex; gap:12px; justify-content:center; margin:4px 0 16px; flex-wrap:wrap; }
+  .pal-dot { width:46px; height:46px; border-radius:50%; margin:0 auto;
+             box-shadow:inset 0 0 0 3px rgba(0,0,0,.10), inset 0 -8px 0 rgba(0,0,0,.08), 0 4px 10px rgba(0,0,0,.14); }
+  .pal-nm { font-size:13px; color:#868e96; font-weight:700; margin-top:3px; }
+  .hidden { display:none; }
+  .confetti { position:fixed; top:-40px; font-size:28px; animation:falling linear forwards; pointer-events:none; z-index:9; }
+  @keyframes falling { to { transform:translateY(110vh) rotate(360deg); } }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.25)} 100%{transform:scale(1)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+  /* 平板横屏 / 矮屏压缩 */
+  @media (max-height:720px){
+    .scene { height:206px; } .title { font-size:27px; } .sub { margin:2px 0 8px; }
+    .hear { font-size:34px; margin:2px 0 0; }
+    .hint { font-size:16px; margin:2px 0 8px; }
+    .opt .dot { width:78px; height:78px; } .rc-dot { width:78px; height:78px; }
+    .rc-name { font-size:26px; margin-top:2px; } .rc-chant { font-size:17px; margin-top:2px; }
+    .result-card { padding:8px 14px; margin-top:6px; border-width:5px; }
+    .msg { min-height:24px; margin-top:4px; font-size:18px; }
+    .stars-line { min-height:30px; font-size:22px; margin-top:2px; }
+    .big { font-size:1.35rem; padding:10px 36px; margin-top:4px; }
+    .end-msg { font-size:16px; margin-bottom:8px; } .end-stars { font-size:30px; margin:6px 0; }
+    .pal-dot { width:38px; height:38px; }
+  }
+</style>
+</head>
+<body>
+<div class="card" id="startScreen">
+  <div class="logo-emoji">🧪</div>
+  <h1 class="title"><span class="c1">颜</span><span class="c2">色</span><span class="c3">混</span><span class="c4">合</span><span class="c5">实</span><span class="c6">验</span><span class="c7">室</span></h1>
+  <p class="sub">猜一猜、倒一倒，颜色变魔术，6 关赢 ⭐</p>
+  <p class="hint">🔊 请开着声音玩 · 点点颜料桶，还有好听的音符 🎵</p>
+  <button class="big" id="startBtn">开始做实验</button>
+</div>
+
+<div class="card hidden" id="gameScreen">
+  <div><div class="round-tag" id="roundTag">第 1 关 / 共 6 关</div><span class="phase-tag" id="phaseTag">🎨 猜一猜</span></div>
+  <div class="scene" id="scene"></div>
+  <button class="hear" id="hearBtn" title="再听一次">🔊</button>
+  <p class="hint" id="hintText"></p>
+  <div class="opts hidden" id="opts"></div>
+  <div class="result-card hidden" id="resultCard"></div>
+  <div class="msg" id="msg"></div>
+  <button class="big hidden" id="nextBtn">下一关 👉</button>
+  <div class="stars-line" id="starsLine"></div>
+</div>
+
+<div class="card hidden" id="endScreen">
+  <div class="end-emoji">🌈</div>
+  <div class="end-stars">⭐⭐⭐⭐⭐⭐</div>
+  <p class="end-msg">闯关成功！你就是颜色小魔法师啦！<br>红加黄变橙 🍊 · 黄加蓝变绿 🍃 · 红加蓝变紫 🍇<br>红加白变粉 🍑 · 蓝加白变天蓝 🌤️ · 黑加白变灰 🐘<br>快告诉爸爸：“我会颜色魔法啦！给我加 1 颗星 ⭐”</p>
+  <div class="palette" id="palette"></div>
+  <button class="big" id="againBtn">再玩一次</button>
+</div>
+
+<script>
+const TOTAL = 6;
+/* 加 ?fast=1 可把动画提速 3 倍，方便大人快速试玩检查 */
+const SPD = new URLSearchParams(location.search).has('fast') ? 0.3 : 1;
+const ts = ms => Math.round(ms * SPD);
+document.documentElement.style.setProperty('--td', (0.9 * SPD).toFixed(2) + 's');
+
+/* 颜色宝宝都有自己的音符（五声音阶 do re mi sol la ...） */
+const COLORS = {
+  '黑':  { c:'#343a40', note:130.81 },
+  '灰':  { c:'#adb5bd', note:196.00 },
+  '红':  { c:'#fa5252', note:261.63 },
+  '橙':  { c:'#fd7e14', note:293.66 },
+  '黄':  { c:'#fcc419', note:329.63 },
+  '绿':  { c:'#40c057', note:392.00 },
+  '蓝':  { c:'#339af0', note:440.00 },
+  '紫':  { c:'#9c36b5', note:523.25 },
+  '粉':  { c:'#f783ac', note:587.33 },
+  '白':  { c:'#ffffff', note:659.25 },
+  '天蓝':{ c:'#74c0fc', note:783.99 }
+};
+
+/* 每关两种颜料：先猜一猜 → 答对就看倒颜料变色动画 → 一起念颜色口诀 */
+const LEVELS = [
+  { a:'红', b:'黄', r:'橙', opts:['橙','蓝','绿'],
+    ask:'猜一猜！红颜料加黄颜料，会变成什么颜色呢？点一个大圆圈吧！',
+    hint:'橘子是什么颜色的呀？点那个橙色的圆圈！',
+    chant:'红加黄，变变变，变成橙色啦！橙色像甜甜的大橘子！',
+    show:'红加黄，变变变，变成橙色啦！🍊 像甜甜的大橘子！' },
+  { a:'黄', b:'蓝', r:'绿', opts:['绿','橙','紫'],
+    ask:'猜一猜！黄颜料加蓝颜料，会变成什么颜色呢？点一个大圆圈吧！',
+    hint:'春天的小树叶是什么颜色的呀？点那个绿色的圆圈！',
+    chant:'黄加蓝，变变变，变成绿色啦！绿色像春天的小树叶！',
+    show:'黄加蓝，变变变，变成绿色啦！🍃 像春天的小树叶！' },
+  { a:'红', b:'蓝', r:'紫', opts:['紫','绿','橙'],
+    ask:'猜一猜！红颜料加蓝颜料，会变成什么颜色呢？点一个大圆圈吧！',
+    hint:'甜甜的葡萄是什么颜色的呀？点那个紫色的圆圈！',
+    chant:'红加蓝，变变变，变成紫色啦！紫色像一串甜甜的葡萄！',
+    show:'红加蓝，变变变，变成紫色啦！🍇 像甜甜的葡萄！' },
+  { a:'红', b:'白', r:'粉', opts:['粉','紫','橙'],
+    ask:'猜一猜！红颜料加白颜料，会变成什么颜色呢？点一个大圆圈吧！',
+    hint:'香香的水蜜桃是什么颜色的呀？点那个粉色的圆圈！',
+    chant:'红加白，变变变，变成粉色啦！粉色像香香的水蜜桃！',
+    show:'红加白，变变变，变成粉色啦！🍑 像香香的水蜜桃！' },
+  { a:'蓝', b:'白', r:'天蓝', opts:['天蓝','紫','黄'],
+    ask:'猜一猜！蓝颜料加白颜料，会变成什么颜色呢？点一个大圆圈吧！',
+    hint:'晴朗的天空是什么颜色的呀？点那个天蓝色的圆圈！',
+    chant:'蓝加白，变变变，变成天蓝色啦！天蓝色像晴朗的天空！',
+    show:'蓝加白，变变变，变成天蓝色啦！🌤️ 像晴朗的天空！' },
+  { a:'黑', b:'白', r:'灰', opts:['灰','黑','白'],
+    ask:'最后一关！黑颜料加白颜料，会变成什么颜色呢？点一个大圆圈吧！',
+    hint:'大象伯伯是什么颜色的呀？点那个灰色的圆圈！',
+    chant:'黑加白，变变变，变成灰色啦！灰色像大象伯伯的肚皮！',
+    show:'黑加白，变变变，变成灰色啦！🐘 像大象伯伯的肚皮！' }
+];
+
+let idx = 0, phase = 'guess', wrongCount = 0, ac = null;
+const useTTS = 'speechSynthesis' in window;
+if (useTTS) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+
+function rnd(n){ return Math.floor(Math.random()*n); }
+function shuffle(a){ const x = a.slice(); for (let i = x.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [x[i],x[j]] = [x[j],x[i]]; } return x; }
+
+function tone(freq, delay, dur, type, vol){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }catch(e){}
+}
+function cheer(){ tone(523,0,.14); tone(659,.13,.14); tone(784,.26,.22); }
+function softWrong(){ tone(233,0,.22,'triangle',0.12); }
+
+function speak(text){
+  if (!useTTS || !text) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN'; u.rate = 0.85; u.pitch = 1.1;
+  const vs = speechSynthesis.getVoices();
+  const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
+  if (v) u.voice = v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+function confettiRain(){
+  const set = ['⭐','🎉','🎨','✨','🌈','🎶','💛','💙','❤️','🧡'];
+  for (let i = 0; i < 26; i++){
+    const s = document.createElement('span');
+    s.className = 'confetti'; s.textContent = set[i % set.length];
+    s.style.left = (Math.random()*100) + 'vw';
+    s.style.animationDuration = (2.2 + Math.random()*1.8) + 's';
+    s.style.animationDelay = (Math.random()*0.9) + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 5400);
+  }
+}
+
+function showScreen(id){
+  ['startScreen','gameScreen','endScreen'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id));
+}
+
+/* ===== 实验台 ===== */
+function buildScene(L){
+  const sc = document.getElementById('scene');
+  sc.innerHTML = `
+    <div class="bucket" id="bkA" style="--c:${COLORS[L.a].c};left:6%;top:16px">
+      <div class="pail"></div><div class="bname">${L.a}色</div>
+    </div>
+    <div class="plus">＋</div>
+    <div class="bucket" id="bkB" style="--c:${COLORS[L.b].c};left:59%;top:16px">
+      <div class="pail"></div><div class="bname">${L.b}色</div>
+    </div>
+    <div class="qmark" id="qmark">❓</div>
+    <div class="stream" id="stmA" style="--c:${COLORS[L.a].c}"></div>
+    <div class="stream" id="stmB" style="--c:${COLORS[L.b].c}"></div>
+    <div class="beaker"><div class="fill" id="fill"></div><div class="bubbox" id="bubbox"></div></div>`;
+  [['bkA',L.a],['bkB',L.b]].forEach(([id,n]) => {
+    const bk = document.getElementById(id);
+    bk.addEventListener('click', e => {
+      e.stopPropagation();
+      if (phase !== 'guess') return;
+      tone(COLORS[n].note, 0, .4, 'sine', .2);
+      bk.classList.remove('boing'); void bk.offsetWidth; bk.classList.add('boing');
+      speak(n + '色！');
+    });
+  });
+}
+
+function buildOpts(L){
+  const opts = document.getElementById('opts');
+  opts.innerHTML = '';
+  opts.classList.remove('hidden');
+  shuffle(L.opts).forEach(name => {
+    const c = COLORS[name];
+    const b = document.createElement('button');
+    b.className = 'opt'; b.dataset.name = name;
+    b.innerHTML = `<div class="dot" style="background:${c.c}"></div><div class="nm">${name}色</div>`;
+    b.onclick = () => { tone(c.note, 0, .18, 'sine', .12); pick(b, name); };
+    opts.appendChild(b);
+  });
+}
+
+function promptText(){
+  const L = LEVELS[idx];
+  if (phase === 'guess') return L.ask;
+  if (phase === 'mix') return '两桶颜料倒在一起啦，看仔细哦，颜色要变魔术了！';
+  return L.chant;
+}
+
+function renderRound(){
+  phase = 'guess'; wrongCount = 0;
+  const L = LEVELS[idx];
+  document.getElementById('roundTag').textContent = `第 ${idx+1} 关 / 共 ${TOTAL} 关`;
+  document.getElementById('starsLine').textContent = '⭐'.repeat(idx);
+  document.getElementById('msg').textContent = '';
+  document.getElementById('resultCard').classList.add('hidden');
+  document.getElementById('nextBtn').classList.add('hidden');
+  document.getElementById('phaseTag').textContent = '🎨 猜一猜';
+  document.getElementById('hearBtn').classList.remove('hidden');
+  document.getElementById('hintText').classList.remove('hidden');
+  document.getElementById('msg').classList.remove('hidden');
+  document.getElementById('hintText').textContent = '🎵 点点颜料桶有好听的声音，再点一个大圆圈选答案！';
+  buildScene(L);
+  buildOpts(L);
+  setTimeout(() => speak(L.ask), 400);
+}
+
+/* ===== 猜一猜 ===== */
+function pick(btn, name){
+  if (phase !== 'guess') return;
+  const L = LEVELS[idx];
+  if (name === L.r){
+    phase = 'pouring';
+    btn.classList.add('ok');
+    tone(COLORS[L.r].note, 0, .35, 'sine', .2);
+    document.getElementById('msg').textContent = '答对啦！看，颜色魔术开始啦 👀';
+    document.getElementById('opts').classList.add('hidden');
+    setTimeout(runMix, ts(900));
+  } else {
+    wrongCount++;
+    btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
+    softWrong();
+    if (wrongCount >= 2){
+      const good = [...document.querySelectorAll('.opt')].find(b => b.dataset.name === L.r);
+      if (good) good.classList.add('glow');
+      document.getElementById('msg').textContent = '💡 ' + L.hint;
+      speak('没关系，再试一次！小提示：' + L.hint);
+    } else {
+      document.getElementById('msg').textContent = '再想一想，你可以的 💪';
+      speak('再想一想哦，你可以的！');
+    }
+  }
+}
+
+/* ===== 变一变：倒颜料动画 ===== */
+function timeline(steps){ steps.forEach(([d, f]) => setTimeout(f, ts(d))); }
+
+function rise(fill, from, to, color, dur){
+  fill.style.height = from + '%';
+  fill.style.background = color;
+  const a = fill.animate([{height:from+'%'},{height:to+'%'}], {duration:dur, easing:'linear', fill:'forwards'});
+  a.onfinish = () => { fill.style.height = to + '%'; };
+  setTimeout(() => { fill.style.height = to + '%'; }, dur + 60); /* 标签页切走时 onfinish 会被推迟，兜底保证终态 */
+}
+
+function bubbles(){
+  const box = document.getElementById('bubbox');
+  box.innerHTML = '';
+  for (let i = 0; i < 8; i++){
+    const s = document.createElement('span');
+    s.className = 'bub';
+    const sz = 8 + rnd(10);
+    s.style.cssText = `left:${8+rnd(80)}%;width:${sz}px;height:${sz}px;animation-duration:${(0.9+Math.random()*0.8).toFixed(2)}s;animation-delay:${(Math.random()*0.8).toFixed(2)}s`;
+    box.appendChild(s);
+    setTimeout(() => s.remove(), ts(2600));
+  }
+}
+
+function runMix(){
+  phase = 'mix';
+  const L = LEVELS[idx];
+  document.getElementById('phaseTag').textContent = '🥣 变一变';
+  document.getElementById('msg').textContent = '👀 两桶颜料倒在一起啦，看仔细哦！';
+  speak(promptText());
+  const bkA = document.getElementById('bkA'), bkB = document.getElementById('bkB');
+  const stA = document.getElementById('stmA'), stB = document.getElementById('stmB');
+  const fill = document.getElementById('fill');
+  document.getElementById('qmark').classList.add('bye');
+  timeline([
+    [200,  () => { bkA.classList.add('tiltA'); tone(COLORS[L.a].note, 0, .3, 'sine', .16); }],
+    [1000, () => { stA.classList.add('on'); rise(fill, 0, 42, COLORS[L.a].c, ts(1000)); }],
+    [2100, () => { stA.classList.remove('on'); bkA.classList.remove('tiltA'); }],
+    [2400, () => { bkB.classList.add('tiltB'); tone(COLORS[L.b].note, 0, .3, 'sine', .16); }],
+    [3200, () => { stB.classList.add('on'); rise(fill, 42, 78, COLORS[L.b].c, ts(1000)); }],
+    [4300, () => { stB.classList.remove('on'); bkB.classList.remove('tiltB'); }],
+    [4700, () => {
+      bubbles();
+      const mel = [[L.a, COLORS[L.a].note], [L.b, COLORS[L.b].note], [L.r, COLORS[L.r].note]].sort((x,y) => x[1]-y[1]);
+      mel.forEach(([n, f], i) => tone(f, i*0.22, .22, 'sine', .15));
+      const a = fill.animate(
+        [{background:COLORS[L.a].c},{background:COLORS[L.b].c},{background:COLORS[L.a].c},{background:COLORS[L.b].c},{background:COLORS[L.r].c}],
+        {duration:ts(1500), easing:'ease-in-out'});
+      a.onfinish = () => { fill.style.background = COLORS[L.r].c; };
+      setTimeout(() => { fill.style.background = COLORS[L.r].c; }, ts(1500) + 100); /* 同上，兜底终态 */
+    }],
+    [6300, () => showResult(L)]
+  ]);
+}
+
+/* ===== 唱一唱：结果卡 ===== */
+function showResult(L){
+  phase = 'result';
+  document.getElementById('phaseTag').textContent = '🎵 唱一唱';
+  const rc = document.getElementById('resultCard');
+  rc.innerHTML = `<div class="rc-dot" style="background:${COLORS[L.r].c}"></div>
+                  <div class="rc-name">${L.r}色</div>
+                  <div class="rc-chant">${L.show}</div>`;
+  rc.classList.remove('hidden');
+  rc.onclick = () => speak(L.chant);
+  document.getElementById('msg').textContent = '';
+  document.getElementById('hearBtn').classList.add('hidden');   /* 结果阶段收起辅助行，矮屏也放得下 */
+  document.getElementById('hintText').classList.add('hidden');
+  document.getElementById('msg').classList.add('hidden');
+  document.getElementById('starsLine').textContent = '⭐'.repeat(idx + 1);
+  const nb = document.getElementById('nextBtn');
+  nb.textContent = idx === TOTAL - 1 ? '看结果 🎉' : '下一关 👉';
+  nb.classList.remove('hidden');
+  confettiRain();
+  cheer();
+  speak('答对啦！' + L.chant);
+}
+
+function startGame(){
+  idx = 0;
+  showScreen('gameScreen');
+  renderRound();
+}
+
+function finish(){
+  showScreen('endScreen');
+  confettiRain();
+  cheer(); setTimeout(cheer, 400);
+  document.getElementById('palette').innerHTML =
+    LEVELS.map(L => `<div class="pal"><div class="pal-dot" style="background:${COLORS[L.r].c}"></div><div class="pal-nm">${L.r}色</div></div>`).join('');
+  speak('恭喜你，颜色小魔法师毕业啦！红加黄变橙色，黄加蓝变绿色，红加蓝变紫色，红加白变粉色。回家用颜料动手试一试吧！快告诉爸爸，给你加一颗星！');
+}
+
+document.getElementById('startBtn').onclick = startGame;
+document.getElementById('againBtn').onclick = startGame;
+document.getElementById('nextBtn').onclick = () => {
+  if (phase !== 'result') return;
+  idx++;
+  if (idx >= TOTAL) finish(); else renderRound();
+};
+document.getElementById('hearBtn').onclick = () => speak(promptText());
+document.getElementById('hintText').onclick = () => speak(promptText());
+document.getElementById('scene').onclick = () => speak(promptText());
+</script>
+</body>
+</html>

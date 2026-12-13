@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>小小英语闯关 · 动物篇</title>
+<style>
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  html,body { height:100%; }
+  body { margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:linear-gradient(180deg,#bfe9ff 0%,#e8fbd9 60%,#fff6cf 100%);
+         display:flex; align-items:center; justify-content:center; user-select:none; touch-action:manipulation; overflow:hidden; }
+  .card { text-align:center; width:94%; max-width:560px; padding:20px; }
+  .title { font-size:30px; color:#22577a; font-weight:800; margin:6px 0 2px; }
+  .sub { color:#5a7d9a; font-size:15px; margin:4px 0 26px; }
+  .round-tag { display:inline-block; background:#ffffffcc; color:#22577a; font-weight:700; font-size:20px; padding:8px 22px; border-radius:999px; box-shadow:0 3px 10px rgba(34,87,122,.12); }
+  .hear { font-size:52px; margin:14px 0 2px; background:none; border:none; cursor:pointer; }
+  .word-fallback { font-size:32px; color:#22577a; font-weight:800; letter-spacing:3px; margin:4px 0; }
+  .hint { color:#7a8b99; font-size:15px; margin:4px 0 10px; }
+  .opts { display:flex; gap:16px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
+  .opt { font-size:62px; line-height:1; background:#fff; border:5px solid #ffd8a8; border-radius:26px; padding:20px 22px; cursor:pointer; box-shadow:0 5px 14px rgba(34,87,122,.10); }
+  .opt.ok { border-color:#37c978; background:#e9fff2; animation:pop .45s; }
+  .opt.no { animation:shake .4s; border-color:#ff6b6b; }
+  .stars-line { font-size:30px; min-height:40px; margin-top:18px; }
+  .big { font-size:2.1rem; padding:18px 54px; border-radius:999px; border:none; background:#ff9f43; color:#fff; font-weight:800; box-shadow:0 7px 0 #e0880e; cursor:pointer; }
+  .big:active { transform:translateY(5px); box-shadow:0 2px 0 #e0880e; }
+  .end-emoji { font-size:64px; }
+  .end-stars { font-size:44px; margin:10px 0; }
+  .end-msg { font-size:20px; color:#22577a; font-weight:700; margin-bottom:26px; line-height:1.5; }
+  .hidden { display:none; }
+  .confetti { position:fixed; top:-40px; font-size:28px; animation:fall linear forwards; pointer-events:none; z-index:9; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(360deg); } }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.25)} 100%{transform:scale(1)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+</style>
+</head>
+<body>
+<div class="card" id="startScreen">
+  <div class="end-emoji">🐯</div>
+  <h1 class="title">小小英语闯关 · 动物篇</h1>
+  <p class="sub">听一听，点一点，6 关全过赢 ⭐</p>
+  <p class="hint">🔊 有声音哦 · 建议爸爸妈妈陪着玩</p>
+  <button class="big" id="startBtn">开始闯关</button>
+</div>
+
+<div class="card hidden" id="gameScreen">
+  <div><span class="round-tag" id="roundTag">第 1 关</span></div>
+  <button class="hear" id="hearBtn" title="再听一次">🔊</button>
+  <div class="word-fallback hidden" id="wordFallback"></div>
+  <p class="hint" id="hintText">听！点一点 👇</p>
+  <div class="opts" id="opts"></div>
+  <div class="stars-line" id="starsLine"></div>
+</div>
+
+<div class="card hidden" id="endScreen">
+  <div class="end-emoji">🎉</div>
+  <div class="end-stars">⭐⭐⭐⭐⭐⭐</div>
+  <p class="end-msg">闯关成功！快告诉爸爸：<br>“我赢啦！给我加 1 颗星 ⭐”</p>
+  <button class="big" id="againBtn">再玩一次</button>
+</div>
+
+<script>
+const ANIMALS = [
+  { emoji:'🐱', en:'cat',      zh:'小猫' },
+  { emoji:'🐶', en:'dog',      zh:'小狗' },
+  { emoji:'🦆', en:'duck',     zh:'鸭子' },
+  { emoji:'🐟', en:'fish',     zh:'小鱼' },
+  { emoji:'🐰', en:'rabbit',   zh:'兔子' },
+  { emoji:'🐘', en:'elephant', zh:'大象' }
+];
+let deck=[], idx=0, answered=false, ac=null;
+const useTTS = 'speechSynthesis' in window;
+if(useTTS){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = ()=>speechSynthesis.getVoices(); }
+
+function shuffle(a){ const x=a.slice(); for(let i=x.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [x[i],x[j]]=[x[j],x[i]]; } return x; }
+
+function tone(freq, delay, dur, type, vol){
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type||'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol||0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t+dur+0.05);
+  }catch(e){}
+}
+function cheer(){ tone(523,0,.14); tone(659,.13,.14); tone(784,.26,.22); }
+function softWrong(){ tone(233,0,.22,'triangle',0.12); }
+
+function speak(word){
+  if(!useTTS){ const w=document.getElementById('wordFallback'); w.textContent=word.toUpperCase(); w.classList.remove('hidden'); return; }
+  const u = new SpeechSynthesisUtterance(word);
+  u.lang='en-US'; u.rate=0.75; u.pitch=1.1;
+  const vs = speechSynthesis.getVoices();
+  const v = vs.find(x=>/^en[-_]US/i.test(x.lang)) || vs.find(x=>x.lang && x.lang.indexOf('en')===0);
+  if(v) u.voice=v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+function confettiRain(){
+  const set=['⭐','🎉','🎈','💖','✨'];
+  for(let i=0;i<24;i++){
+    const s=document.createElement('span');
+    s.className='confetti'; s.textContent=set[i%set.length];
+    s.style.left=(Math.random()*100)+'vw';
+    s.style.animationDuration=(2.2+Math.random()*1.8)+'s';
+    s.style.animationDelay=(Math.random()*0.9)+'s';
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(),5400);
+  }
+}
+
+function showScreen(id){
+  ['startScreen','gameScreen','endScreen'].forEach(x=>document.getElementById(x).classList.toggle('hidden', x!==id));
+}
+
+function startGame(){
+  deck = shuffle(ANIMALS); idx=0;
+  showScreen('gameScreen');
+  renderRound();
+}
+
+function renderRound(){
+  answered=false;
+  const item = deck[idx];
+  document.getElementById('roundTag').textContent = '第 '+(idx+1)+' 关 / 共 '+deck.length+' 关';
+  document.getElementById('starsLine').textContent = '⭐'.repeat(idx);
+  document.getElementById('wordFallback').classList.add('hidden');
+  const wrongs = shuffle(ANIMALS.filter(a=>a.en!==item.en)).slice(0,2);
+  const opts = shuffle([item].concat(wrongs));
+  const box = document.getElementById('opts'); box.innerHTML='';
+  opts.forEach(o=>{
+    const b=document.createElement('button'); b.className='opt'; b.textContent=o.emoji;
+    b.onclick=()=>pick(b,o,item);
+    box.appendChild(b);
+  });
+  document.getElementById('hintText').textContent = '听！哪个是“'+item.zh+'”的英文名？点一点 👇';
+  setTimeout(()=>speak(item.en), 500);
+}
+
+function pick(btn, chosen, correct){
+  if(answered) return;
+  if(chosen.en===correct.en){
+    answered=true;
+    btn.classList.add('ok'); cheer();
+    document.getElementById('starsLine').textContent='⭐'.repeat(idx+1);
+    setTimeout(()=>{ idx++; if(idx>=deck.length) finish(); else renderRound(); }, 1000);
+  } else {
+    btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
+    softWrong();
+    setTimeout(()=>speak(correct.en), 400);
+  }
+}
+
+function finish(){
+  showScreen('endScreen'); confettiRain();
+  cheer(); setTimeout(cheer, 380);
+}
+
+document.getElementById('startBtn').onclick = startGame;
+document.getElementById('againBtn').onclick = startGame;
+document.getElementById('hearBtn').onclick = ()=>{ if(deck[idx]) speak(deck[idx].en); };
+</script>
+</body>
+</html>

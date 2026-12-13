@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>学说话 · 小小话匣子</title>
+<style>
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  html,body { height:100%; }
+  body { margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:linear-gradient(180deg,#ffdeea 0%,#fff1e6 55%,#fff9ef 100%);
+         display:flex; align-items:center; justify-content:center; user-select:none; touch-action:manipulation; overflow:hidden; }
+  .card { text-align:center; width:96%; max-width:640px; padding:18px; }
+  .title { font-size:30px; color:#a8324e; font-weight:800; margin:6px 0 2px; }
+  .sub { color:#c7708c; font-size:15px; margin:4px 0 20px; }
+  .round-tag { display:inline-block; background:#ffffffcc; color:#a8324e; font-weight:700; font-size:19px; padding:8px 20px; border-radius:999px; box-shadow:0 3px 10px rgba(168,50,78,.12); }
+  .phase-tag { display:inline-block; margin-left:8px; background:#ffe0ec; color:#b03a60; font-weight:800; font-size:17px; padding:8px 16px; border-radius:999px; }
+  .hear { font-size:42px; margin:8px 0 0; background:none; border:none; cursor:pointer; }
+  .hear.talking { animation:talk .5s infinite; }
+  .scene { font-size:70px; line-height:1.2; margin:4px 0 0; cursor:pointer; }
+  .say-line { display:flex; gap:10px; justify-content:center; align-items:center; flex-wrap:wrap; min-height:56px; margin:10px auto 2px; max-width:580px; background:#ffffffcc; border-radius:20px; padding:8px 12px; box-shadow:0 3px 10px rgba(168,50,78,.08); }
+  .say-text { font-size:23px; color:#a8324e; font-weight:800; line-height:1.4; }
+  .wchip { background:#ffd9e5; color:#a8324e; font-size:25px; font-weight:900; padding:8px 16px; border-radius:14px; animation:pop .4s; }
+  .wslot { border:3px dashed #f2b4c8; color:#e7aabc; font-size:22px; font-weight:900; min-width:60px; padding:8px 10px; border-radius:14px; }
+  .hint { color:#bb7f95; font-size:16px; margin:8px 0 10px; font-weight:700; }
+  .opts { display:flex; gap:16px; justify-content:center; align-items:stretch; margin-top:6px; flex-wrap:wrap; }
+  .bubble { display:flex; flex-direction:column; align-items:center; gap:4px; background:#fff; border:5px solid #ffc9d8; border-radius:30px; padding:14px 20px; min-width:176px; cursor:pointer; box-shadow:0 5px 14px rgba(168,50,78,.10); }
+  .bubble .b-emoji { font-size:38px; line-height:1.2; }
+  .bubble .b-text { font-size:29px; color:#a8324e; font-weight:900; white-space:nowrap; }
+  .bubble.ok { border-color:#37c978; background:#e9fff2; animation:pop .45s; }
+  .bubble.no { animation:shake .4s; border-color:#ff6b6b; }
+  .word { background:#fff; border:5px solid #ffc9d8; border-radius:24px; padding:12px 18px; cursor:pointer; box-shadow:0 5px 14px rgba(168,50,78,.10); display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .word .b-emoji { font-size:36px; line-height:1.2; }
+  .word .b-text { font-size:32px; color:#a8324e; font-weight:900; white-space:nowrap; }
+  .word.ok { border-color:#37c978; background:#e9fff2; }
+  .word.no { animation:shake .4s; border-color:#ff6b6b; }
+  .word.used { opacity:.22; }
+  .scard { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; background:#fff; border:5px solid #ffc9d8; border-radius:26px; padding:16px 18px; min-width:172px; cursor:pointer; box-shadow:0 5px 14px rgba(168,50,78,.10); }
+  .scard .c-emoji { font-size:54px; line-height:1.15; }
+  .scard .c-text { font-size:19px; color:#a8324e; font-weight:800; white-space:nowrap; }
+  .scard.ok { border-color:#37c978; background:#e9fff2; animation:pop .45s; }
+  .scard.no { animation:shake .4s; border-color:#ff6b6b; }
+  .caption { font-size:22px; color:#a8324e; font-weight:800; min-height:34px; margin-top:14px; }
+  .stars-line { font-size:28px; min-height:38px; margin-top:6px; }
+  .big { font-size:2rem; padding:16px 50px; border-radius:999px; border:none; background:#e8590c; color:#fff; font-weight:800; box-shadow:0 6px 0 #b54508; cursor:pointer; }
+  .big:active { transform:translateY(4px); box-shadow:0 2px 0 #b54508; }
+  .end-emoji { font-size:62px; }
+  .end-stars { font-size:42px; margin:10px 0; }
+  .end-msg { font-size:20px; color:#a8324e; font-weight:700; margin-bottom:24px; line-height:1.55; }
+  .hidden { display:none; }
+  .confetti { position:fixed; top:-40px; font-size:28px; animation:fall linear forwards; pointer-events:none; z-index:9; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(360deg); } }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.25)} 100%{transform:scale(1)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+  @keyframes talk { 0%,100%{transform:scale(1)} 50%{transform:scale(1.2) rotate(6deg)} }
+</style>
+</head>
+<body>
+<div class="card" id="startScreen">
+  <div class="end-emoji">🗣️</div>
+  <h1 class="title">学说话 · 小小话匣子</h1>
+  <p class="sub">有礼貌 🎀 · 连词成句 🧩 · 听句选图 👂，12 关赢 ⭐</p>
+  <p class="hint">🔊 全程有声音 · 点一点题目可以再听一遍</p>
+  <button class="big" id="startBtn">开始闯关</button>
+</div>
+
+<div class="card hidden" id="gameScreen">
+  <div><span class="round-tag" id="roundTag">第 1 关 / 共 12 关</span><span class="phase-tag" id="phaseTag">🎀 有礼貌</span></div>
+  <button class="hear" id="hearBtn" title="再听一次">🔊</button>
+  <div class="scene" id="sceneArea">🎁</div>
+  <div class="say-line" id="sayLine"></div>
+  <p class="hint" id="hintText"></p>
+  <div class="opts" id="optsArea"></div>
+  <div class="caption" id="caption"></div>
+  <div class="stars-line" id="starsLine"></div>
+</div>
+
+<div class="card hidden" id="endScreen">
+  <div class="end-emoji">🎤</div>
+  <div class="end-stars">⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐</div>
+  <p class="end-msg">闯关成功！小嘴巴真能干！快说给爸爸听：<br>“谢谢、对不起、晚安我都会说，还会说‘我爱妈妈’啦！给我加 1 颗星 ⭐”</p>
+  <button class="big" id="againBtn">再玩一次</button>
+</div>
+
+<script>
+/* 学说话：三阶段从「选一句礼貌话」→「把词连成句子」→「听懂一整句话」，难度平缓递进；
+   气泡/词卡都带小表情，帮不识字的小朋友听音对号；点一下就会读出来，答错温和鼓励后重听 */
+window.addEventListener('error', e => { (window.__jsErrors = window.__jsErrors || []).push(String(e.message || e)); });
+
+const PHRASE_EMOJI = { '谢谢妈妈':'🙏','谢谢':'😊','对不起':'😳','你好':'🌞','老师再见':'🚶','再见':'👋','早上好':'🌅','没关系':'🤗','晚安':'🌙' };
+
+/* 第 1-4 关 有礼貌：听情景，选要说的话 */
+const PHASE_A = [
+  { kind:'polite', scene:'🎁', say:'妈妈送你一辆小汽车，你要说什么呀？', ans:'谢谢妈妈', opts:['谢谢妈妈','对不起','你好'] },
+  { kind:'polite', scene:'😳', say:'哎呀，不小心踩到小朋友的脚，要说什么呀？', ans:'对不起', opts:['对不起','谢谢','没关系'] },
+  { kind:'polite', scene:'🎒', say:'放学啦，要跟老师说什么呀？', ans:'老师再见', opts:['老师再见','早上好','你好'] },
+  { kind:'polite', scene:'🌙', say:'天黑啦，睡觉前要跟妈妈说什么呀？', ans:'晚安', opts:['晚安','再见','早上好'] }
+];
+/* 第 5-8 关 连词成句：按顺序点词卡，把一句话拼出来 */
+const PHASE_B = [
+  { kind:'build', scene:'👩💕', words:['我','爱','妈妈'], emoji:{ '我':'🙋','爱':'❤️','妈妈':'👩' } },
+  { kind:'build', scene:'🐱🐟', words:['小猫','吃','小鱼'], emoji:{ '小猫':'🐱','吃':'😋','小鱼':'🐟' } },
+  { kind:'build', scene:'👶⚽', words:['宝宝','拍','皮球'], emoji:{ '宝宝':'👶','拍':'✋','皮球':'⚽' } },
+  { kind:'build', scene:'🙋🍎', words:['我','爱吃','苹果'], emoji:{ '我':'🙋','爱吃':'😋','苹果':'🍎' } }
+];
+/* 第 9-12 关 听句选图：听一整句话，选出对应的场景图 */
+const PHASE_C = [
+  { kind:'listen', say:'小狗在草地上跑步', ans:'小狗跑步', cards:[ { e:'🐶🌳', t:'小狗跑步' }, { e:'🐟💧', t:'小鱼游泳' }, { e:'🐦☁️', t:'小鸟飞呀飞' } ] },
+  { kind:'listen', say:'弟弟在吃西瓜', ans:'吃西瓜', cards:[ { e:'😋🍭', t:'吃糖果' }, { e:'😋🍉', t:'吃西瓜' }, { e:'😋🍎', t:'吃苹果' } ] },
+  { kind:'listen', say:'小鸭子在水里游泳', ans:'小鸭游泳', cards:[ { e:'🐱🐟', t:'小猫吃鱼' }, { e:'🐰🌿', t:'小兔吃草' }, { e:'🦆💧', t:'小鸭游泳' } ] },
+  { kind:'listen', say:'下雨啦，宝宝打着小雨伞', ans:'打雨伞', cards:[ { e:'☔🌧️', t:'打雨伞' }, { e:'😎🕶️', t:'戴墨镜' }, { e:'🧣❄️', t:'围围巾' } ] }
+];
+const DECK = PHASE_A.concat(PHASE_B, PHASE_C);
+const TOTAL = DECK.length;
+
+let idx = 0, answered = false, placed = [], ac = null, current = {};
+const useTTS = 'speechSynthesis' in window;
+if (useTTS) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+
+function shuffle(a){ const x = a.slice(); for (let i = x.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [x[i],x[j]] = [x[j],x[i]]; } return x; }
+
+function tone(freq, delay, dur, type, vol){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }catch(e){}
+}
+function cheer(){ tone(523,0,.14); tone(659,.13,.14); tone(784,.26,.22); }
+function wordTick(){ tone(1047,0,.08,'triangle',.15); }   /* 放对一个词「嘀」 */
+function softWrong(){ tone(233,0,.22,'triangle',.12); }
+
+function speak(text){
+  const hear = document.getElementById('hearBtn');
+  hear.classList.remove('talking');
+  if (!useTTS || !text) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN'; u.rate = 0.75; u.pitch = 1.05;
+  const vs = speechSynthesis.getVoices();
+  const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
+  if (v) u.voice = v;
+  u.onstart = () => hear.classList.add('talking');
+  u.onend = () => hear.classList.remove('talking');
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+function confettiRain(){
+  const set = ['⭐','🎉','🎈','💖','✨','💬'];
+  for (let i = 0; i < 24; i++){
+    const s = document.createElement('span');
+    s.className = 'confetti'; s.textContent = set[i % set.length];
+    s.style.left = (Math.random()*100) + 'vw';
+    s.style.animationDuration = (2.2 + Math.random()*1.8) + 's';
+    s.style.animationDelay = (Math.random()*0.9) + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 5400);
+  }
+}
+
+function showScreen(id){
+  ['startScreen','gameScreen','endScreen'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id));
+}
+
+function startGame(){
+  idx = 0;
+  showScreen('gameScreen');
+  renderRound();
+}
+
+function renderRound(){
+  answered = false; placed = [];
+  const r = DECK[idx];
+  current = r;
+  document.getElementById('roundTag').textContent = `第 ${idx+1} 关 / 共 ${TOTAL} 关`;
+  document.getElementById('starsLine').textContent = '⭐'.repeat(idx);
+  document.getElementById('caption').textContent = '';
+
+  const phase = document.getElementById('phaseTag');
+  const scene = document.getElementById('sceneArea');
+  const sayLine = document.getElementById('sayLine');
+  const hint = document.getElementById('hintText');
+  const box = document.getElementById('optsArea');
+  box.innerHTML = '';
+
+  if (r.kind === 'polite'){
+    current.replay = r.say;
+    current.hear = r.say;
+    phase.textContent = '🎀 有礼貌';
+    scene.textContent = r.scene;
+    sayLine.innerHTML = `<span class="say-text">“${r.say}”</span>`;
+    hint.textContent = '点一个气泡，把要说的话选出来（点气泡会读给你听哦）👇';
+    shuffle(r.opts).forEach(w => {
+      const b = document.createElement('button');
+      b.className = 'bubble';
+      b.innerHTML = `<span class="b-emoji">${PHRASE_EMOJI[w] || '💬'}</span><span class="b-text">${w}</span>`;
+      b.onclick = () => pickPhrase(b, w);
+      box.appendChild(b);
+    });
+  } else if (r.kind === 'build'){
+    current.replay = r.words.join('，');
+    current.sentence = r.words.join('');
+    current.hear = current.replay + '。一起说：' + current.sentence;
+    phase.textContent = '🧩 连词成句';
+    scene.textContent = r.scene;
+    renderBuildLine();
+    hint.textContent = '听我说话，然后按顺序点词卡，把话拼出来 👇';
+    shuffle(r.words.map(w => ({ w }))).forEach(o => {
+      const b = document.createElement('button');
+      b.className = 'word';
+      b.innerHTML = `<span class="b-emoji">${r.emoji[o.w] || '💬'}</span><span class="b-text">${o.w}</span>`;
+      b.onclick = () => tapWord(b, o.w);
+      box.appendChild(b);
+    });
+  } else {
+    current.replay = r.say;
+    current.hear = r.say;
+    phase.textContent = '👂 听句选图';
+    scene.textContent = '👂';
+    sayLine.innerHTML = `<span class="say-text">“${r.say}”</span>`;
+    hint.textContent = '哪张图片说的是这句话呀？点一点 👇';
+    shuffle(r.cards).forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'scard';
+      b.innerHTML = `<span class="c-emoji">${c.e}</span><span class="c-text">${c.t}</span>`;
+      b.onclick = () => pickScene(b, c);
+      box.appendChild(b);
+    });
+  }
+  setTimeout(() => speak(current.hear), 500);
+}
+
+/* 连词成句：句子条里放好的词变成小卡片，没放的显示虚线空位 */
+function renderBuildLine(){
+  const el = document.getElementById('sayLine');
+  let html = '';
+  for (let i = 0; i < current.words.length; i++){
+    if (i < placed.length) html += `<span class="wchip">${current.emoji[placed[i]] || ''} ${placed[i]}</span>`;
+    else html += `<span class="wslot">？</span>`;
+  }
+  el.innerHTML = html;
+}
+
+function pickPhrase(btn, w){
+  if (answered) return;
+  if (w === current.ans){
+    answered = true;
+    btn.classList.add('ok');
+    winRound(`“${w}”——说真棒！`, `答对啦，说“${w}”，你真有礼貌！`);
+  } else {
+    btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
+    softWrong();
+    speak(`这是“${w}”，再想一想哦`);
+    setTimeout(() => speak(current.replay), 2300);
+  }
+}
+
+/* 连词成句：点对顺序才放得进去，放一个读一个；点错摇一摇，再听一遍原句 */
+function tapWord(btn, w){
+  if (answered) return;
+  const need = current.words[placed.length];
+  if (w === need){
+    placed.push(w);
+    wordTick();
+    btn.classList.add('ok','used'); btn.disabled = true;
+    renderBuildLine();
+    if (placed.length === current.words.length){
+      answered = true;
+      setTimeout(() => winRound(`“${current.sentence}”说完整啦！`, `${current.sentence}，说对啦，小嘴巴真棒！`), 600);
+    } else {
+      speak(w);
+    }
+  } else {
+    btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
+    softWrong();
+    speak('顺序再想一想哦');
+    setTimeout(() => speak(current.replay), 1500);
+  }
+}
+
+function pickScene(btn, c){
+  if (answered) return;
+  if (c.t === current.ans){
+    answered = true;
+    btn.classList.add('ok');
+    winRound(`对啦！${current.say}`, `答对啦，${current.say}`);
+  } else {
+    btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
+    softWrong();
+    speak('不对哦，再听一遍');
+    setTimeout(() => speak(current.replay), 1500);
+  }
+}
+
+function winRound(cap, say){
+  cheer();
+  document.getElementById('caption').textContent = cap;
+  document.getElementById('starsLine').textContent = '⭐'.repeat(idx + 1);
+  speak(say);
+  setTimeout(() => { idx++; if (idx >= TOTAL) finish(); else renderRound(); }, 2600);
+}
+
+function finish(){
+  showScreen('endScreen');
+  confettiRain();
+  cheer(); setTimeout(cheer, 380);
+  speak('太厉害啦，你会说有礼貌的话，还会自己拼句子啦，你是小小话匣子！');
+}
+
+document.getElementById('startBtn').onclick = startGame;
+document.getElementById('againBtn').onclick = startGame;
+document.getElementById('hearBtn').onclick = () => speak(current.hear || current.replay);
+document.getElementById('sceneArea').onclick = () => speak(current.hear || current.replay);
+</script>
+</body>
+</html>

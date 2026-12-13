@@ -1,0 +1,149 @@
+{
+  "updated": "2026-12-13 11:58",
+  "games": [
+    {
+      "file": "2026-12-08-english-animals.html",
+      "title": "英语闯关·动物篇",
+      "emoji": "🔤",
+      "subject": "英语听力",
+      "date": "2026-12-08",
+      "desc": "听英文单词选动物，6 关",
+      "status": "ok"
+    },
+    {
+      "file": "2026-12-08-abc-letters.html",
+      "title": "ABC闯关·字母篇",
+      "emoji": "🎀",
+      "subject": "英语字母",
+      "date": "2026-12-08",
+      "desc": "先找字母，再配单词，12 关",
+      "status": "ok"
+    },
+    {
+      "file": "2026-12-08-word-spelling.html",
+      "title": "单词小达人·补全单词",
+      "emoji": "✏️",
+      "subject": "英语拼写",
+      "date": "2026-12-08",
+      "desc": "听拼写补字母，支持键盘默写",
+      "status": "ok"
+    },
+    {
+      "file": "2026-12-08-typing-letters.html",
+      "title": "打字母·键盘篇",
+      "emoji": "⌨️",
+      "subject": "字母/键盘",
+      "date": "2026-12-08",
+      "desc": "A打到Z，6秒后有发光提示",
+      "status": "ok"
+    },
+    {
+      "file": "2026-12-08-math-counting.html",
+      "title": "数学闯关·数数篇",
+      "emoji": "🔢",
+      "subject": "数学思维",
+      "date": "2026-12-08",
+      "desc": "数一数点数字，点一个数一个",
+      "status": "ok"
+    },
+    {
+      "file": "2026-12-08-math-pro.html",
+      "title": "数学闯关·进阶篇",
+      "emoji": "🧮",
+      "subject": "数学·难度阶梯",
+      "date": "2026-12-08",
+      "desc": "连对3题升级，冲二十以内加法",
+      "status": "untested"
+    },
+    {
+      "file": "2026-12-08-hanzi-pictographs.html",
+      "title": "识字闯关·象形字篇",
+      "emoji": "📖",
+      "subject": "识字阅读",
+      "date": "2026-12-08",
+      "desc": "山月水火…听字音配图片",
+      "status": "ok"
+    },
+    {
+      "file": "2026-12-08-pinyin.html",
+      "title": "拼音闯关·声母韵母篇",
+      "emoji": "🗣️",
+      "subject": "语文·拼音",
+      "date": "2026-12-08",
+      "desc": "听声母韵母，再辨四个声调，12 关",
+      "status": "ok"
+    },
+    {
+      "file": "2026-12-08-logic-pattern.html",
+      "title": "思维闯关·找规律篇",
+      "emoji": "🧩",
+      "subject": "思维·推理",
+      "date": "2026-12-08",
+      "desc": "找规律、找不同、比多少，12 关",
+      "status": "ok"
+    },
+    {
+      "file": "2026-12-08-world-knowledge.html",
+      "title": "常识闯关·生活篇",
+      "emoji": "🌏",
+      "subject": "常识·生活",
+      "date": "2026-12-08",
+      "desc": "找工具、认季节、生活小判断，12 关",
+      "status": "ok"
+    },
+    {
+      "file": "2026-12-09-english-fruits.html",
+      "title": "英语闯关·水果篇",
+      "emoji": "🍓",
+      "subject": "英语听力",
+      "date": "2026-12-09",
+      "desc": "听英文单词选水果，答对亮单词卡，6 关",
+      "status": "untested"
+    },
+    {
+      "file": "2026-12-10-weather-detective.html",
+      "title": "天气小侦探",
+      "emoji": "🌦️",
+      "subject": "科学·自然",
+      "date": "2026-12-10",
+      "desc": "听天气特点，帮小人选装备，学安全提示，5 关",
+      "status": "untested"
+    },
+    {
+      "file": "2026-12-10-rmb-shopping.html",
+      "title": "认识人民币·商店买东西",
+      "emoji": "🛒",
+      "subject": "语文·汉字",
+      "date": "2026-12-10",
+      "desc": "认钱、付钱、凑钱买东西（6元、2元5角），12 关",
+      "status": "untested"
+    },
+    {
+      "file": "2026-12-11-history-theater.html",
+      "title": "历史小剧场",
+      "emoji": "🎭",
+      "subject": "社会·人文",
+      "date": "2026-12-11",
+      "desc": "听历史情景剧，4 张图画卡选发明，收齐文明卡片，6 关",
+      "status": "untested"
+    },
+    {
+      "file": "2026-12-11-color-mixing-lab.html",
+      "title": "颜色混合实验室",
+      "emoji": "🎨",
+      "subject": "艺术·音乐",
+      "date": "2026-12-11",
+      "desc": "先猜红加黄变什么色，再看倒颜料变色动画，配颜色音符，6 关",
+      "status": "untested"
+    },
+    {
+      "file": "2026-12-13-learn-to-speak.html",
+      "title": "学说话·小小话匣子",
+      "emoji": "🗣️",
+      "subject": "语文·汉字",
+      "date": "2026-12-13",
+      "desc": "选礼貌句、连词成句、听句选图，12 关",
+      "status": "untested"
+    }
+  ]
+}

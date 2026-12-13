@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>小小数学闯关 · 数数篇</title>
+<style>
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  html,body { height:100%; }
+  body { margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:linear-gradient(180deg,#d8f3ff 0%,#e3fbff 55%,#fff3d6 100%);
+         display:flex; align-items:center; justify-content:center; user-select:none; touch-action:manipulation; overflow:hidden; }
+  .card { text-align:center; width:94%; max-width:560px; padding:20px; }
+  .title { font-size:30px; color:#0b5563; font-weight:800; margin:6px 0 2px; }
+  .sub { color:#4f7d8c; font-size:15px; margin:4px 0 26px; }
+  .round-tag { display:inline-block; background:#ffffffcc; color:#0b5563; font-weight:700; font-size:20px; padding:8px 22px; border-radius:999px; box-shadow:0 3px 10px rgba(11,85,99,.12); }
+  .hear { font-size:46px; margin:10px 0 0; background:none; border:none; cursor:pointer; }
+  .hint { color:#5f7d8a; font-size:15px; margin:4px 0 10px; font-weight:600; }
+  .items { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; width:min(320px,86vw); margin:6px auto 4px; }
+  .cell { height:78px; display:flex; align-items:center; justify-content:center; }
+  .item { font-size:52px; line-height:1; cursor:pointer; padding:6px; border-radius:18px; transition:background .15s, transform .15s; }
+  .item.counted { background:#fff3bf; transform:scale(1.12); box-shadow:0 0 0 3px #ffd43b inset; }
+  .nums { display:flex; gap:16px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
+  .num { font-size:54px; font-weight:800; color:#0b5563; line-height:1; background:#fff; border:5px solid #a5d8ff; border-radius:24px; padding:20px 30px; cursor:pointer; box-shadow:0 5px 14px rgba(11,85,99,.10); font-family:inherit; }
+  .num.ok { border-color:#37c978; background:#e9fff2; animation:pop .45s; }
+  .num.no { animation:shake .4s; border-color:#ff6b6b; }
+  .stars-line { font-size:30px; min-height:40px; margin-top:14px; }
+  .big { font-size:2.1rem; padding:18px 54px; border-radius:999px; border:none; background:#22b8cf; color:#fff; font-weight:800; box-shadow:0 7px 0 #1a8a9e; cursor:pointer; }
+  .big:active { transform:translateY(5px); box-shadow:0 2px 0 #1a8a9e; }
+  .end-emoji { font-size:64px; }
+  .end-stars { font-size:44px; margin:10px 0; }
+  .end-msg { font-size:20px; color:#0b5563; font-weight:700; margin-bottom:26px; line-height:1.5; }
+  .hidden { display:none; }
+  .confetti { position:fixed; top:-40px; font-size:28px; animation:fall linear forwards; pointer-events:none; z-index:9; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(360deg); } }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.25)} 100%{transform:scale(1)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+  @keyframes tick { 0%{transform:scale(1)} 50%{transform:scale(1.3)} 100%{transform:scale(1.12)} }
+</style>
+</head>
+<body>
+<div class="card" id="startScreen">
+  <div class="end-emoji">🔢</div>
+  <h1 class="title">小小数学闯关 · 数数篇</h1>
+  <p class="sub">数一数，点一点，6 关全过赢 ⭐</p>
+  <p class="hint">💡 玩法：用手指点一个数一个，点完再选数字 · 有声音哦</p>
+  <button class="big" id="startBtn">开始闯关</button>
+</div>
+
+<div class="card hidden" id="gameScreen">
+  <div><span class="round-tag" id="roundTag">第 1 关</span></div>
+  <button class="hear" id="hearBtn" title="再听一次">🔊</button>
+  <p class="hint" id="hintText">数一数 👇</p>
+  <div class="items" id="items"></div>
+  <div class="nums" id="nums"></div>
+  <div class="stars-line" id="starsLine"></div>
+</div>
+
+<div class="card hidden" id="endScreen">
+  <div class="end-emoji">🎉</div>
+  <div class="end-stars">⭐⭐⭐⭐⭐⭐</div>
+  <p class="end-msg">闯关成功！快告诉爸爸：<br>“我数对啦！给我加 1 颗星 ⭐”</p>
+  <button class="big" id="againBtn">再玩一次</button>
+</div>
+
+<script>
+const THINGS = [
+  { emoji:'🐸', zh:'小青蛙', mw:'只' },
+  { emoji:'🍎', zh:'苹果',   mw:'个' },
+  { emoji:'⭐', zh:'星星',   mw:'颗' },
+  { emoji:'🦆', zh:'小鸭子', mw:'只' },
+  { emoji:'🍓', zh:'草莓',   mw:'颗' },
+  { emoji:'🐤', zh:'小鸡',   mw:'只' }
+];
+let deck=[], idx=0, answered=false, ac=null, current={};
+const useTTS = 'speechSynthesis' in window;
+if(useTTS){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = ()=>speechSynthesis.getVoices(); }
+
+function shuffle(a){ const x=a.slice(); for(let i=x.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [x[i],x[j]]=[x[j],x[i]]; } return x; }
+
+function tone(freq, delay, dur, type, vol){
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type||'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol||0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t+dur+0.05);
+  }catch(e){}
+}
+function cheer(){ tone(523,0,.14); tone(659,.13,.14); tone(784,.26,.22); }
+function softWrong(){ tone(233,0,.22,'triangle',0.12); }
+function tickSound(i){ tone(660 + i*90, 0, .08, 'sine', 0.12); }
+
+function speak(text){
+  if(!useTTS) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang='zh-CN'; u.rate=0.9; u.pitch=1.1;
+  const vs = speechSynthesis.getVoices();
+  const v = vs.find(x=>/^zh[-_]CN/i.test(x.lang)) || vs.find(x=>x.lang && x.lang.indexOf('zh')===0);
+  if(v) u.voice=v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+function confettiRain(){
+  const set=['⭐','🎉','🎈','💖','✨'];
+  for(let i=0;i<24;i++){
+    const s=document.createElement('span');
+    s.className='confetti'; s.textContent=set[i%set.length];
+    s.style.left=(Math.random()*100)+'vw';
+    s.style.animationDuration=(2.2+Math.random()*1.8)+'s';
+    s.style.animationDelay=(Math.random()*0.9)+'s';
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(),5400);
+  }
+}
+
+function showScreen(id){
+  ['startScreen','gameScreen','endScreen'].forEach(x=>document.getElementById(x).classList.toggle('hidden', x!==id));
+}
+
+function startGame(){
+  deck = shuffle(THINGS); idx=0;
+  showScreen('gameScreen');
+  renderRound();
+}
+
+function renderRound(){
+  answered=false;
+  const thing = deck[idx];
+  const n = 2 + Math.floor(Math.random()*5);          // 2~6 个
+  current = { n:n, q:`数一数，一共有几${thing.mw}${thing.zh}呀？` };
+
+  document.getElementById('roundTag').textContent = '第 '+(idx+1)+' 关 / 共 '+deck.length+' 关';
+  document.getElementById('starsLine').textContent = '⭐'.repeat(idx);
+  document.getElementById('hintText').textContent = current.q + ' 点数字 👇';
+
+  // 在 3x3 宫格里随机摆放 n 个
+  const cells = shuffle([0,1,2,3,4,5,6,7,8]).slice(0,n);
+  const box = document.getElementById('items'); box.innerHTML='';
+  for(let c=0;c<9;c++){
+    const cell=document.createElement('div'); cell.className='cell';
+    if(cells.indexOf(c)>=0){
+      const it=document.createElement('span'); it.className='item'; it.textContent=thing.emoji;
+      it.onclick=()=>{ it.classList.toggle('counted'); tickSound(document.querySelectorAll('.item.counted').length-1 + (it.classList.contains('counted')?1:0)); };
+      cell.appendChild(it);
+    }
+    box.appendChild(cell);
+  }
+
+  // 数字选项：正确答案 + 2 个干扰项（1~6 范围）
+  const pool = shuffle([1,2,3,4,5,6].filter(x=>x!==n)).slice(0,2);
+  const opts = shuffle([n].concat(pool));
+  const nums = document.getElementById('nums'); nums.innerHTML='';
+  opts.forEach(v=>{
+    const b=document.createElement('button'); b.className='num'; b.textContent=v;
+    b.onclick=()=>pick(b,v);
+    nums.appendChild(b);
+  });
+
+  setTimeout(()=>speak(current.q), 500);
+}
+
+function pick(btn, chosen){
+  if(answered) return;
+  if(chosen===current.n){
+    answered=true;
+    btn.classList.add('ok'); cheer();
+    document.getElementById('starsLine').textContent='⭐'.repeat(idx+1);
+    speak('答对啦！一共'+current.n+deck[idx].mw+'');
+    setTimeout(()=>{ idx++; if(idx>=deck.length) finish(); else renderRound(); }, 1200);
+  } else {
+    btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
+    softWrong();
+    speak('再数一数，点一个数一个哦');
+  }
+}
+
+function finish(){
+  showScreen('endScreen'); confettiRain();
+  cheer(); setTimeout(cheer, 380);
+}
+
+document.getElementById('startBtn').onclick = startGame;
+document.getElementById('againBtn').onclick = startGame;
+document.getElementById('hearBtn').onclick = ()=>speak(current.q || '数一数');
+</script>
+</body>
+</html>

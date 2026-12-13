@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>天气小侦探 · 科学自然</title>
+<style>
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  html,body { height:100%; }
+  body { margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:linear-gradient(180deg,#cfe9ff 0%,#e7f5ff 55%,#fff6d6 100%);
+         display:flex; align-items:center; justify-content:center; user-select:none; touch-action:manipulation; overflow:hidden; }
+  .card { text-align:center; width:94%; max-width:620px; padding:16px; }
+  .title { font-size:34px; color:#1864ab; font-weight:800; margin:6px 0 2px; }
+  .sub { color:#6f9cc9; font-size:16px; margin:4px 0 20px; }
+  .round-tag { display:inline-block; background:#ffffffcc; color:#1864ab; font-weight:700; font-size:19px; padding:8px 20px; border-radius:999px; box-shadow:0 3px 10px rgba(24,100,171,.12); }
+  .phase-tag { display:inline-block; margin-left:8px; background:#d0ebff; color:#1971c2; font-weight:800; font-size:17px; padding:8px 16px; border-radius:999px; }
+  .scene { position:relative; height:148px; border-radius:26px; margin:10px 0 2px; overflow:hidden; box-shadow:inset 0 0 0 5px #ffffffaa; cursor:pointer; }
+  .scene .scene-main { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:82px; line-height:1; }
+  .scene .spin { display:inline-block; }
+  .w-sun   { background:linear-gradient(180deg,#ffe9a8,#ffd43b); }
+  .w-rain  { background:linear-gradient(180deg,#8fb0d4,#c9d9ec); }
+  .w-snow  { background:linear-gradient(180deg,#cfe6ff,#f0f7ff); }
+  .w-wind  { background:linear-gradient(180deg,#9fd0c5,#d9f0e8); }
+  .w-storm { background:linear-gradient(180deg,#5f6f8f,#98a6c2); }
+  .w-sun .spin   { animation:spin 11s linear infinite; }
+  .w-storm .spin { animation:flash 2.8s infinite; }
+  .w-rain .spin, .w-snow .spin, .w-wind .spin { animation:bob 2.4s ease-in-out infinite; }
+  @keyframes spin  { to { transform:rotate(360deg); } }
+  @keyframes bob   { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-9px); } }
+  @keyframes flash { 0%,86%,100% { transform:scale(1); filter:none; } 89% { transform:scale(1.15); filter:brightness(2); } 93% { filter:brightness(1); } 96% { transform:scale(1.08); filter:brightness(1.8); } }
+  .pt { position:absolute; top:-14%; pointer-events:none; }
+  .pt.fall { animation-name:ptfall; animation-timing-function:linear; animation-iteration-count:infinite; }
+  @keyframes ptfall { to { transform:translateY(600px) rotate(200deg); } }
+  .pt.tw  { animation-name:twinkle; animation-iteration-count:infinite; }
+  @keyframes twinkle { 0%,100% { opacity:.15; transform:scale(.7); } 50% { opacity:1; transform:scale(1.15); } }
+  .pt.fly { top:auto; bottom:10%; animation-name:ptfly; animation-timing-function:linear; animation-iteration-count:infinite; }
+  @keyframes ptfly { from { transform:translateX(-140px); } 50% { transform:translateX(250px) translateY(-26px); } to { transform:translateX(680px); } }
+  .hear { font-size:42px; margin:6px 0 0; background:none; border:none; cursor:pointer; }
+  .hint { color:#4d7fb3; font-size:19px; margin:4px 0 10px; font-weight:700; line-height:1.45; cursor:pointer; }
+  .opts { display:flex; gap:12px; justify-content:center; margin-top:6px; flex-wrap:wrap; }
+  .opt { background:#fff; border:5px solid #a5d8ff; border-radius:24px; padding:12px 14px; cursor:pointer; box-shadow:0 5px 14px rgba(24,100,171,.10); min-width:100px; }
+  .opt .emj { font-size:46px; line-height:1.15; }
+  .opt .nm { font-size:14px; color:#5c87b8; font-weight:700; margin-top:2px; }
+  .opt.ok { border-color:#4dabf7; background:#e7f5ff; animation:pop .45s; }
+  .opt.no { animation:shake .4s; border-color:#ff6b6b; }
+  .tipcard { background:#fff9db; border:5px solid #ffe066; border-radius:24px; padding:14px 18px; margin-top:8px; font-size:19px; color:#8a6d00; font-weight:700; line-height:1.55; box-shadow:0 5px 14px rgba(255,212,59,.25); }
+  .msg { font-size:21px; color:#1864ab; font-weight:800; min-height:32px; margin-top:10px; line-height:1.4; }
+  .stars-line { font-size:26px; min-height:36px; margin-top:4px; }
+  .big { font-size:1.6rem; padding:14px 44px; border-radius:999px; border:none; background:#1c7ed6; color:#fff; font-weight:800; box-shadow:0 6px 0 #1864ab; cursor:pointer; margin-top:8px; }
+  .big:active { transform:translateY(4px); box-shadow:0 2px 0 #1864ab; }
+  .end-emoji { font-size:62px; }
+  .end-stars { font-size:40px; margin:10px 0; }
+  .end-msg { font-size:19px; color:#1864ab; font-weight:700; margin-bottom:22px; line-height:1.6; }
+  .hidden { display:none; }
+  .confetti { position:fixed; top:-40px; font-size:28px; animation:falling linear forwards; pointer-events:none; z-index:9; }
+  @keyframes falling { to { transform:translateY(110vh) rotate(360deg); } }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.25)} 100%{transform:scale(1)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+</style>
+</head>
+<body>
+<div class="card" id="startScreen">
+  <div class="end-emoji">🌦️</div>
+  <h1 class="title">天气小侦探</h1>
+  <p class="sub">听天气、选装备、学安全，5 关赢 ⭐</p>
+  <p class="hint">🔊 全程有声音 · 大晴天、下雨、下雪、刮风、打雷都在等你哦</p>
+  <button class="big" id="startBtn">开始侦查</button>
+</div>
+
+<div class="card hidden" id="gameScreen">
+  <div><div class="round-tag" id="roundTag">第 1 关 / 共 5 关</div><span class="phase-tag" id="phaseTag">🔍 听一听</span></div>
+  <div class="scene" id="scene"></div>
+  <button class="hear" id="hearBtn" title="再听一次">🔊</button>
+  <p class="hint" id="hintText"></p>
+  <div class="opts hidden" id="opts"></div>
+  <div class="tipcard hidden" id="tipCard"></div>
+  <div class="msg" id="msg"></div>
+  <button class="big" id="nextBtn">听完啦，去选装备 👉</button>
+  <div class="stars-line" id="starsLine"></div>
+</div>
+
+<div class="card hidden" id="endScreen">
+  <div class="end-emoji">🕵️</div>
+  <div class="end-stars">⭐⭐⭐⭐⭐</div>
+  <p class="end-msg">闯关成功！你就是天气小侦探啦！<br>晴天戴墨镜 ☀️ · 下雨带雨伞 🌂 · 下雪围围巾 🧣<br>刮风穿外套 🧥 · 打雷快回家 ⛈️<br>快告诉爸爸：“我认识天气啦！给我加 1 颗星 ⭐”</p>
+  <button class="big" id="againBtn">再玩一次</button>
+</div>
+
+<script>
+const TOTAL = 5;
+
+/* 每关一种天气：先听讲解 → 选装备 → 学“该注意什么” */
+const LEVELS = [
+  { name:'大晴天', emoji:'☀️', cls:'w-sun',
+    intro:'小侦探你好！快看，今天是大！晴！天！太阳公公出来啦，又亮又晒，照得眼睛都快睁不开啦。快帮我挑一件合适的装备吧！',
+    ask:'大晴天出门，戴上哪一个，太阳就不晃眼睛啦？',
+    opts:[{e:'🕶️',n:'墨镜'},{e:'🌂',n:'雨伞'},{e:'🧣',n:'围巾'}], ans:'🕶️',
+    praise:'大晴天戴上墨镜，太阳公公就不晃眼睛啦！',
+    hint:'晴天太阳很晒，墨镜可以保护眼睛哦！',
+    tip:'晴天要注意：戴上墨镜和小帽子，多喝水，别在太阳底下玩太久，小心晒坏皮肤哦！' },
+  { name:'下雨天', emoji:'🌧️', cls:'w-rain',
+    intro:'滴答滴答，下雨啦！雨点打在身上，衣服头发都湿透，会着凉感冒的。快帮我挑一件合适的装备吧！',
+    ask:'下雨天出门，带上哪一个，就不会被淋湿啦？',
+    opts:[{e:'🌂',n:'雨伞'},{e:'🕶️',n:'墨镜'},{e:'🩴',n:'拖鞋'}], ans:'🌂',
+    praise:'撑起小雨伞，滴滴答答都不怕！',
+    hint:'下雨要撑雨伞，衣服才不会淋湿哦！',
+    tip:'雨天要注意：穿上小雨鞋慢慢走，地上滑滑的不能跑，小心别踩进大水坑哦！' },
+  { name:'下雪天', emoji:'❄️', cls:'w-snow',
+    intro:'哇，下雪啦！小雪花飘呀飘，到处白茫茫，风一吹，冷得直发抖。快帮我挑一件合适的装备吧！',
+    ask:'下雪天出门，围上哪一个，脖子就暖暖的啦？',
+    opts:[{e:'🧣',n:'围巾'},{e:'🩳',n:'短裤'},{e:'🕶️',n:'墨镜'},{e:'🩴',n:'拖鞋'}], ans:'🧣',
+    praise:'围上小围巾，暖暖和和不怕冷！',
+    hint:'下雪很冷，围巾围起来脖子暖暖的哦！',
+    tip:'雪天要注意：穿上厚棉衣戴小手套，雪地滑滑的要慢慢走，雪白白的不可以吃哦！' },
+  { name:'刮大风', emoji:'🌬️', cls:'w-wind',
+    intro:'呼——呼——刮大风啦！树叶被吹得满天飞，连小帽子都会被吹跑。快帮我挑一件合适的装备吧！',
+    ask:'刮大风出门，穿上哪一个，风就吹不透啦？',
+    opts:[{e:'🧥',n:'外套'},{e:'🩳',n:'短裤'},{e:'🕶️',n:'墨镜'},{e:'🩴',n:'拖鞋'}], ans:'🧥',
+    praise:'穿上小外套扣扣好，大风也吹不透！',
+    hint:'大风呼呼吹，穿上外套扣好扣子才暖和哦！',
+    tip:'大风要注意：帽子要系好带子别被吹跑，离大树和广告牌远一点，记得关好家里的窗户哦！' },
+  { name:'雷暴天', emoji:'⛈️', cls:'w-storm',
+    intro:'轰隆隆——打雷啦！闪电一闪一闪，哗啦啦下起好大的雨，雷公电母发威啦。快帮我挑一件合适的装备吧！',
+    ask:'雷暴天出门，穿上哪一个挡雨，才最安全呀？',
+    opts:[{e:'🧥',n:'雨衣'},{e:'🌂',n:'雨伞'},{e:'🕶️',n:'墨镜'},{e:'🍦',n:'冰淇淋'}], ans:'🧥',
+    praise:'穿上雨衣不打伞，打雷的时候更安全！',
+    hint:'打雷的时候不能打伞，穿上雨衣才安全哦！',
+    tip:'雷暴要注意：打雷时要快快回家，不躲在大树下，不玩插头和电线，等雷公回家了再出去玩哦！' }
+];
+
+/* 天气场景的小动画粒子 */
+const PT = {
+  'w-sun':   { set:['✨'],               n:5,  mode:'tw',   dmin:1.4, dmax:2.6, size:26 },
+  'w-rain':  { set:['💧','💦'],          n:12, mode:'fall', dmin:0.8, dmax:1.5, size:24 },
+  'w-snow':  { set:['❄️','❅'],           n:10, mode:'fall', dmin:2.4, dmax:4.5, size:26 },
+  'w-wind':  { set:['🍃','🌿','💨'],     n:6,  mode:'fly',  dmin:1.4, dmax:2.8, size:24 },
+  'w-storm': { set:['⚡','💧'],          n:9,  mode:'fall', dmin:0.7, dmax:1.3, size:24 }
+};
+
+let idx = 0, phase = 'intro', answered = false, wrongCount = 0, ac = null;
+const useTTS = 'speechSynthesis' in window;
+if (useTTS) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+
+function rnd(n){ return Math.floor(Math.random()*n); }
+function shuffle(a){ const x = a.slice(); for (let i = x.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [x[i],x[j]] = [x[j],x[i]]; } return x; }
+
+function tone(freq, delay, dur, type, vol){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }catch(e){}
+}
+function cheer(){ tone(523,0,.14); tone(659,.13,.14); tone(784,.26,.22); }
+function softWrong(){ tone(233,0,.22,'triangle',0.12); }
+
+function speak(text){
+  if (!useTTS || !text) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN'; u.rate = 0.85; u.pitch = 1.1;
+  const vs = speechSynthesis.getVoices();
+  const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
+  if (v) u.voice = v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+function confettiRain(){
+  const set = ['⭐','🎉','🎈','💧','✨','🌈'];
+  for (let i = 0; i < 26; i++){
+    const s = document.createElement('span');
+    s.className = 'confetti'; s.textContent = set[i % set.length];
+    s.style.left = (Math.random()*100) + 'vw';
+    s.style.animationDuration = (2.2 + Math.random()*1.8) + 's';
+    s.style.animationDelay = (Math.random()*0.9) + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 5400);
+  }
+}
+
+function showScreen(id){
+  ['startScreen','gameScreen','endScreen'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id));
+}
+
+function buildScene(L){
+  const sc = document.getElementById('scene');
+  sc.className = 'scene ' + L.cls;
+  let html = `<div class="scene-main"><span class="spin">${L.emoji}</span></div>`;
+  const c = PT[L.cls];
+  for (let i = 0; i < c.n; i++){
+    const dur = (c.dmin + Math.random()*(c.dmax - c.dmin)).toFixed(2);
+    const delay = (Math.random()*1.6).toFixed(2);
+    const left = rnd(92) + 2;
+    html += `<span class="pt ${c.mode}" style="left:${left}%;font-size:${c.size + rnd(8)}px;animation-duration:${dur}s;animation-delay:${delay}s">${c.set[i % c.set.length]}</span>`;
+  }
+  sc.innerHTML = html;
+}
+
+function promptText(){
+  const L = LEVELS[idx];
+  return phase === 'intro' ? L.intro : phase === 'pick' ? L.ask : L.tip;
+}
+
+function showPhase(p){
+  phase = p; answered = false;
+  const L = LEVELS[idx];
+  const tag = document.getElementById('phaseTag');
+  const hint = document.getElementById('hintText');
+  const opts = document.getElementById('opts');
+  const tip = document.getElementById('tipCard');
+  const btn = document.getElementById('nextBtn');
+  tip.classList.add('hidden');
+  opts.innerHTML = '';
+  if (p === 'intro'){
+    tag.textContent = '🔍 听一听';
+    hint.textContent = '小侦探，仔细听这个天气的特点 🔊';
+    btn.textContent = '听完啦，去选装备 👉';
+    btn.classList.remove('hidden');
+    opts.classList.add('hidden');
+  } else if (p === 'pick'){
+    tag.textContent = '🎒 选装备';
+    hint.textContent = L.ask + ' 点一点 👇';
+    btn.classList.add('hidden');
+    opts.classList.remove('hidden');
+    shuffle(L.opts).forEach(o => {
+      const b = document.createElement('button');
+      b.className = 'opt';
+      b.innerHTML = `<div class="emj">${o.e}</div><div class="nm">${o.n}</div>`;
+      b.onclick = () => pick(b, o);
+      opts.appendChild(b);
+    });
+  } else {
+    tag.textContent = '💡 记一记';
+    hint.textContent = '这种天气该注意什么呢？';
+    tip.textContent = '💡 ' + L.tip;
+    tip.classList.remove('hidden');
+    opts.classList.add('hidden');
+    btn.textContent = idx === TOTAL - 1 ? '看结果 🎉' : '下一关 👉';
+    btn.classList.remove('hidden');
+  }
+  setTimeout(() => speak(promptText()), 400);
+}
+
+function renderRound(){
+  answered = false; wrongCount = 0;
+  const L = LEVELS[idx];
+  document.getElementById('roundTag').textContent = `第 ${idx+1} 关 / 共 ${TOTAL} 关`;
+  document.getElementById('starsLine').textContent = '⭐'.repeat(idx);
+  document.getElementById('msg').textContent = '';
+  buildScene(L);
+  showPhase('intro');
+}
+
+function pick(btn, o){
+  if (answered) return;
+  const L = LEVELS[idx];
+  if (o.e === L.ans){
+    answered = true;
+    btn.classList.add('ok');
+    cheer();
+    confettiRain();
+    document.getElementById('msg').textContent = '⭐ ' + L.praise;
+    document.getElementById('starsLine').textContent = '⭐'.repeat(idx + 1);
+    speak('答对啦！' + L.praise);
+    setTimeout(() => { document.getElementById('msg').textContent = ''; showPhase('tip'); }, 1900);
+  } else {
+    wrongCount++;
+    btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
+    softWrong();
+    if (wrongCount >= 2){
+      document.getElementById('msg').textContent = '💡 小提示：' + L.hint;
+      speak('没关系，再试一次。小提示：' + L.hint);
+    } else {
+      document.getElementById('msg').textContent = '再想一想，你可以的 💪';
+      speak('再想一想哦，你可以的！');
+    }
+  }
+}
+
+function startGame(){
+  idx = 0;
+  showScreen('gameScreen');
+  renderRound();
+}
+
+function finish(){
+  showScreen('endScreen');
+  confettiRain();
+  cheer(); setTimeout(cheer, 380);
+  speak('恭喜你，天气小侦探毕业啦！晴天戴墨镜，下雨带雨伞，下雪围围巾，刮风穿外套，打雷快回家。快告诉爸爸，给你加一颗星！');
+}
+
+document.getElementById('startBtn').onclick = startGame;
+document.getElementById('againBtn').onclick = startGame;
+document.getElementById('nextBtn').onclick = () => {
+  if (phase === 'intro'){ showPhase('pick'); }
+  else if (phase === 'tip'){
+    idx++;
+    if (idx >= TOTAL) finish(); else renderRound();
+  }
+};
+document.getElementById('hearBtn').onclick = () => speak(promptText());
+document.getElementById('hintText').onclick = () => speak(promptText());
+document.getElementById('scene').onclick = () => speak(promptText());
+</script>
+</body>
+</html>

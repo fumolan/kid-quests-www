@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>历史小剧场 · 社会人文</title>
+<style>
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  html,body { height:100%; }
+  body { margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:linear-gradient(180deg,#ffe3b8 0%,#fff4dd 52%,#d0ebff 100%);
+         display:flex; align-items:center; justify-content:center; user-select:none; touch-action:manipulation; overflow:auto; padding:8px 0; }
+  .card { text-align:center; width:94%; max-width:700px; padding:14px; margin:auto; }
+  .title { font-size:36px; color:#b3541e; font-weight:800; margin:6px 0 2px; }
+  .sub { color:#a4713a; font-size:17px; margin:4px 0 18px; font-weight:700; }
+  .round-tag { display:inline-block; background:#ffffffcc; color:#b3541e; font-weight:700; font-size:19px; padding:8px 20px; border-radius:999px; box-shadow:0 3px 10px rgba(179,84,30,.14); }
+  .phase-tag { display:inline-block; margin-left:8px; background:#ffe8cc; color:#c2410c; font-weight:800; font-size:17px; padding:8px 16px; border-radius:999px; }
+  .scene { position:relative; height:140px; border-radius:26px; margin:10px 0 2px; overflow:hidden; box-shadow:inset 0 0 0 5px #ffffffaa; cursor:pointer; }
+  .scene .scene-main { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:80px; line-height:1; }
+  .scene .spin { display:inline-block; }
+  .hs-fire    { background:linear-gradient(180deg,#5c3a1e,#c05e12); }
+  .hs-write   { background:linear-gradient(180deg,#eedaa2,#fdf3d3); }
+  .hs-paper   { background:linear-gradient(180deg,#82c91e,#d8f5a2); }
+  .hs-compass { background:linear-gradient(180deg,#4dabf7,#d0ebff); }
+  .hs-print   { background:linear-gradient(180deg,#e8a859,#ffe8cc); }
+  .hs-sea     { background:linear-gradient(180deg,#1c7ed6,#74c0fc); }
+  .hs-fire .spin  { animation:flash 2.6s infinite; }
+  .hs-compass .spin { animation:spin 11s linear infinite; }
+  .hs-write .spin, .hs-paper .spin, .hs-print .spin, .hs-sea .spin { animation:bob 2.6s ease-in-out infinite; }
+  @keyframes spin  { to { transform:rotate(360deg); } }
+  @keyframes bob   { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-9px); } }
+  @keyframes flash { 0%,86%,100% { transform:scale(1); filter:none; } 89% { transform:scale(1.15); filter:brightness(1.7); } 93% { filter:brightness(1); } 96% { transform:scale(1.08); filter:brightness(1.5); } }
+  .pt { position:absolute; top:-14%; pointer-events:none; }
+  .pt.fall { animation-name:ptfall; animation-timing-function:linear; animation-iteration-count:infinite; }
+  @keyframes ptfall { to { transform:translateY(600px) rotate(200deg); } }
+  .pt.tw  { animation-name:twinkle; animation-iteration-count:infinite; }
+  @keyframes twinkle { 0%,100% { opacity:.15; transform:scale(.7); } 50% { opacity:1; transform:scale(1.15); } }
+  .pt.fly { top:auto; bottom:10%; animation-name:ptfly; animation-timing-function:linear; animation-iteration-count:infinite; }
+  @keyframes ptfly { from { transform:translateX(-140px); } 50% { transform:translateX(250px) translateY(-26px); } to { transform:translateX(680px); } }
+  /* 剧场对白气泡：朗读到哪句，哪句亮 */
+  .stage { display:flex; flex-direction:column; gap:8px; margin:8px 0 2px; }
+  .dline { display:flex; align-items:center; gap:10px; text-align:left; background:#fff; border:4px solid #ffd8a8; border-radius:18px; padding:8px 12px;
+           font-size:19px; color:#6b4423; font-weight:700; line-height:1.5; transition:opacity .3s, border-color .3s, background .3s; }
+  .dline .actor { font-size:32px; line-height:1; flex:none; }
+  .dline.dim { opacity:.4; }
+  .dline.active { border-color:#f59f00; background:#fff9db; }
+  .hear { font-size:40px; margin:6px 0 0; background:none; border:none; cursor:pointer; }
+  .hint { color:#a4713a; font-size:19px; margin:4px 0 10px; font-weight:700; line-height:1.45; cursor:pointer; }
+  .opts { display:flex; gap:10px; justify-content:center; margin-top:6px; flex-wrap:wrap; }
+  .opt { background:#fff; border:5px solid #ffd8a8; border-radius:24px; padding:12px 12px; cursor:pointer; box-shadow:0 5px 14px rgba(179,84,30,.10); min-width:112px; }
+  .opt .emj { font-size:46px; line-height:1.15; }
+  .opt .nm { font-size:15px; color:#a4713a; font-weight:800; margin-top:2px; }
+  .opt.ok { border-color:#f59f00; background:#fff9db; animation:pop .45s; }
+  .opt.no { animation:shake .4s; border-color:#ff6b6b; }
+  .civcard { display:inline-block; background:linear-gradient(180deg,#fff9db,#ffe066); border:6px solid #f59f00; border-radius:22px; padding:10px 30px; margin-top:8px;
+             box-shadow:0 6px 16px rgba(245,159,0,.3); animation:flipin .55s; }
+  .civ-emj { font-size:58px; line-height:1.2; }
+  .civ-nm { font-size:23px; color:#8a6d00; font-weight:800; margin-top:2px; }
+  .civ-fact { background:#fff; border:4px solid #ffd8a8; border-radius:18px; padding:10px 16px; margin-top:10px; font-size:18px; color:#8a6d00; font-weight:700; line-height:1.55; }
+  .msg { font-size:21px; color:#b3541e; font-weight:800; min-height:32px; margin-top:10px; line-height:1.4; }
+  .stars-line { font-size:26px; min-height:36px; margin-top:4px; }
+  .cards-line { margin-top:2px; display:flex; gap:8px; justify-content:center; align-items:center; flex-wrap:wrap; }
+  .clabel { font-size:16px; color:#a4713a; font-weight:800; }
+  .cslot { width:60px; border:3px dashed #e0b878; border-radius:14px; padding:4px 2px; background:#ffffffaa; font-size:24px; line-height:1.2; color:#c9a86a; }
+  .cslot .cn { display:block; font-size:11px; color:#a4713a; font-weight:800; }
+  .cslot.got { border:3px solid #f59f00; background:#fff9db; animation:pop .45s; }
+  .big { font-size:1.6rem; padding:14px 44px; border-radius:999px; border:none; background:#e03131; color:#fff; font-weight:800; box-shadow:0 6px 0 #c92a2a; cursor:pointer; margin-top:8px; }
+  .big:active { transform:translateY(4px); box-shadow:0 2px 0 #c92a2a; }
+  .end-emoji { font-size:62px; }
+  .end-stars { font-size:38px; margin:10px 0; }
+  .end-msg { font-size:19px; color:#b3541e; font-weight:700; margin-bottom:16px; line-height:1.6; }
+  .end-album { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:8px; }
+  .end-card { background:linear-gradient(180deg,#fff9db,#ffe066); border:4px solid #f59f00; border-radius:16px; padding:8px 10px; animation:flipin .55s; }
+  .end-card .emj { font-size:38px; line-height:1.2; }
+  .end-card .nm { font-size:14px; color:#8a6d00; font-weight:800; }
+  .hidden { display:none; }
+  .confetti { position:fixed; top:-40px; font-size:28px; animation:falling linear forwards; pointer-events:none; z-index:9; }
+  @keyframes falling { to { transform:translateY(110vh) rotate(360deg); } }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.25)} 100%{transform:scale(1)} }
+  @keyframes flipin { 0%{transform:rotate(-170deg) scale(.2); opacity:0} 100%{transform:rotate(0) scale(1); opacity:1} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+</style>
+</head>
+<body>
+<div class="card" id="startScreen">
+  <div class="end-emoji">🎭</div>
+  <h1 class="title">历史小剧场</h1>
+  <p class="sub">听历史小剧场，找一找神奇的发明，收齐 6 张文明卡片</p>
+  <p class="hint">🔊 全程有声音 · 钻木取火、仓颉造字、造纸术、指南针、活字印刷、郑和下西洋</p>
+  <button class="big" id="startBtn">开演啦 🎬</button>
+</div>
+
+<div class="card hidden" id="gameScreen">
+  <div><div class="round-tag" id="roundTag">第 1 关 / 共 6 关</div><span class="phase-tag" id="phaseTag">🎬 看剧场</span></div>
+  <div class="scene" id="scene"></div>
+  <div class="stage" id="stage">
+    <div class="dline" id="dl0"><span class="actor" id="ac0">🧓</span><span class="say" id="sy0"></span></div>
+    <div class="dline" id="dl1"><span class="actor" id="ac1">🔥</span><span class="say" id="sy1"></span></div>
+  </div>
+  <button class="hear" id="hearBtn" title="再听一次">🔊</button>
+  <p class="hint" id="hintText"></p>
+  <div class="opts hidden" id="opts"></div>
+  <div class="hidden" id="collectArea"></div>
+  <div class="msg" id="msg"></div>
+  <button class="big hidden" id="nextBtn">听完啦，去选卡片 👉</button>
+  <div class="stars-line" id="starsLine"></div>
+  <div class="cards-line" id="cardsLine"></div>
+</div>
+
+<div class="card hidden" id="endScreen">
+  <div class="end-emoji">🏛️</div>
+  <div class="end-stars">⭐⭐⭐⭐⭐⭐</div>
+  <div class="end-album" id="endAlbum"></div>
+  <p class="end-msg">收齐 6 张文明卡片，你是最棒的小小历史家！<br>造纸术 📃 · 指南针 🧭 · 活字印刷 🔤，都是中国的四大发明哦！<br>快告诉爸爸：“历史小剧场演完啦！给我加 1 颗星 ⭐”</p>
+  <button class="big" id="againBtn">再演一次</button>
+</div>
+
+<script>
+const TOTAL = 6;
+
+/* 每关一个历史场景：先播 2 句情景剧朗读 → 4 张图画卡选对应事物 → 收文明卡片 */
+const LEVELS = [
+  { name:'钻木取火', emoji:'🔥', cls:'hs-fire', actors:['🧓','🔥'],
+    lines:['咕噜噜，肚子饿得咕咕叫，远古的人们只能啃冷冰冰的生肉。',
+           '勇敢的老爷爷拿起小木棒，对着木头钻呀钻，钻出了一朵小红火苗！'],
+    ask:'老爷爷钻呀钻，钻出了一样什么东西呀？',
+    opts:[{e:'🔥',n:'火'},{e:'🧊',n:'冰块'},{e:'🌧️',n:'大雨'},{e:'🌙',n:'月亮'}], ans:'🔥',
+    praise:'钻木取火成功！有了火，就能取暖、烤香喷喷的肉啦！',
+    hint:'钻呀钻木头，会冒出热热的火花哦！',
+    fact:'火种是远古的大宝贝，到了晚上还能吓跑大野兽哦！',
+    card:'火种' },
+  { name:'仓颉造字', emoji:'📜', cls:'hs-write', actors:['🧔','📜'],
+    lines:['很久以前，黄帝的史官仓颉，看见小鸟在地上踩出的小脚印。',
+           '他照着脚印画呀画，画出了一排排小符号，这就是最早的字！'],
+    ask:'仓颉照着小脚印，画出的是什么呀？',
+    opts:[{e:'📜',n:'文字'},{e:'🍎',n:'苹果'},{e:'🐘',n:'大象'},{e:'🌈',n:'彩虹'}], ans:'📜',
+    praise:'答对啦！仓颉造字，事情能写下来，一代一代都不会忘！',
+    hint:'仓颉爷爷画的是能写下来的小符号呀！',
+    fact:'文字卡收好啦，有了字，故事才能讲给下一代听！',
+    card:'文字' },
+  { name:'造纸术', emoji:'📃', cls:'hs-paper', actors:['🧑‍🔬','📃'],
+    lines:['从前的人把字写在竹片上，厚厚一大摞，搬起来累得满头大汗。',
+           '聪明的蔡伦用树皮和旧渔网，做出了又轻又薄的白纸！'],
+    ask:'蔡伦做出的、写字又轻又薄的宝贝是什么呀？',
+    opts:[{e:'📃',n:'纸'},{e:'🪨',n:'大石头'},{e:'🍂',n:'树叶'},{e:'🥔',n:'土豆'}], ans:'📃',
+    praise:'太棒啦！有了又轻又薄的纸，写字、看书都变得好容易！',
+    hint:'它又轻又薄，可以拿笔在上面写字哦！',
+    fact:'造纸术是中国四大发明之一，后来传遍了全世界！',
+    card:'纸' },
+  { name:'指南针认路', emoji:'🧭', cls:'hs-compass', actors:['🧑‍✈️','🧭'],
+    lines:['呼，大雾天，小船在大海上迷路啦，分不清东南西北。',
+           '船上的指南针滴溜溜一转，稳稳指向南边，船长找到回家的路喽！'],
+    ask:'大雾里帮小船认方向的宝贝是什么呀？',
+    opts:[{e:'🧭',n:'指南针'},{e:'🧸',n:'布娃娃'},{e:'🍭',n:'棒棒糖'},{e:'🥁',n:'小鼓'}], ans:'🧭',
+    praise:'对喽！指南针会认方向，再大的雾也不怕迷路！',
+    hint:'它会滴溜溜地转，帮助大家认方向哦！',
+    fact:'指南针也是四大发明，在大海、沙漠里都能认路！',
+    card:'指南针' },
+  { name:'活字印刷', emoji:'🔤', cls:'hs-print', actors:['🧑‍🔧','🔤'],
+    lines:['想要一本书，只能用手一本一本抄，抄好久好久，手都酸啦。',
+           '聪明的毕昇让小泥字排好队，刷上墨一压，一下子变出好多好多书！'],
+    ask:'毕昇用小泥字排队印书，这个宝贝办法叫什么呀？',
+    opts:[{e:'🔤',n:'活字印刷'},{e:'🧹',n:'大扫除'},{e:'🎣',n:'钓鱼'},{e:'🪡',n:'缝衣服'}], ans:'🔤',
+    praise:'答对啦！活字印刷让书变多多，更多小朋友能看书啦！',
+    hint:'小泥字排排队，就能印出好多书哦！',
+    fact:'活字印刷还是四大发明，一个小泥字能印千本书！',
+    card:'活字印刷' },
+  { name:'郑和下西洋', emoji:'🚢', cls:'hs-sea', actors:['🧑‍✈️','🚢'],
+    lines:['六百多年前，郑和船长带着大船队出发啦，风帆升起来，吹得鼓鼓的。',
+           '宝船装着瓷器和茶叶，漂洋过海，交到了好多远方的好朋友！'],
+    ask:'郑和船长坐着什么，去远方交朋友的呀？',
+    opts:[{e:'🚢',n:'大宝船'},{e:'🚗',n:'小汽车'},{e:'🚀',n:'小火箭'},{e:'🛴',n:'滑板车'}], ans:'🚢',
+    praise:'答对啦！大宝船漂洋过海，把瓷器和友谊一起送到远方！',
+    hint:'它在大海上航行，帆被风吹得鼓鼓的！',
+    fact:'郑和下西洋比哥伦布航海还早，好厉害呀！',
+    card:'大宝船' }
+];
+
+/* 每个历史场景的小动画粒子 */
+const PT = {
+  'hs-fire':    { set:['✨','🔸'],               n:7, mode:'tw',   dmin:1.2, dmax:2.4, size:24 },
+  'hs-write':   { set:['山','水','日','月','木'], n:8, mode:'fall', dmin:2.6, dmax:4.6, size:30, col:'#5c3a1e' },
+  'hs-paper':   { set:['🍃','🌿','🎋'],          n:8, mode:'fall', dmin:2.2, dmax:4.2, size:24 },
+  'hs-compass': { set:['✨','⭐'],               n:6, mode:'tw',   dmin:1.4, dmax:2.8, size:24 },
+  'hs-print':   { set:['🟫','🟧','🟨'],          n:8, mode:'fall', dmin:2.0, dmax:3.8, size:22 },
+  'hs-sea':     { set:['🕊️','🌊','💨'],          n:6, mode:'fly',  dmin:1.6, dmax:3.0, size:24 }
+};
+
+let idx = 0, phase = 'story', answered = false, wrongCount = 0, ac = null;
+let collected = [], tok = 0, gen = 0;
+const useTTS = 'speechSynthesis' in window;
+if (useTTS) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+
+function rnd(n){ return Math.floor(Math.random()*n); }
+function shuffle(a){ const x = a.slice(); for (let i = x.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [x[i],x[j]] = [x[j],x[i]]; } return x; }
+
+function tone(freq, delay, dur, type, vol){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }catch(e){}
+}
+function cheer(){ tone(523,0,.14); tone(659,.13,.14); tone(784,.26,.22); }
+function softWrong(){ tone(233,0,.22,'triangle',0.12); }
+
+/* 朗读一句，读完回调；切到新语音时旧回调自动失效 */
+function speak(text, cb){
+  if (!useTTS || !text){ if (cb) setTimeout(cb, useTTS ? 0 : 900); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN'; u.rate = 0.85; u.pitch = 1.1;
+  const vs = speechSynthesis.getVoices();
+  const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
+  if (v) u.voice = v;
+  const my = ++tok;
+  let done = false;
+  const fin = () => { if (done || my !== tok) return; done = true; clearTimeout(safety); if (cb) cb(); };
+  const safety = setTimeout(fin, 2200 + text.length * 300);
+  u.onend = fin; u.onerror = fin;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+/* 情景剧：两句连读，读到哪句哪句气泡亮 */
+function playStory(){
+  const L = LEVELS[idx];
+  const g = ++gen;
+  const els = [document.getElementById('dl0'), document.getElementById('dl1')];
+  els.forEach((el,i) => {
+    el.querySelector('.say').textContent = L.lines[i];
+    el.querySelector('.actor').textContent = L.actors[i];
+  });
+  els.forEach(el => el.classList.add('dim'));
+  const chain = i => {
+    if (g !== gen) return;
+    if (i >= els.length){ els.forEach(el => el.classList.remove('dim','active')); return; }
+    els[i].classList.remove('dim'); els[i].classList.add('active');
+    speak(L.lines[i], () => { els[i].classList.remove('active'); chain(i+1); });
+  };
+  chain(0);
+}
+
+function confettiRain(){
+  const set = ['⭐','🎉','🎈','📜','✨','🏛️'];
+  for (let i = 0; i < 26; i++){
+    const s = document.createElement('span');
+    s.className = 'confetti'; s.textContent = set[i % set.length];
+    s.style.left = (Math.random()*100) + 'vw';
+    s.style.animationDuration = (2.2 + Math.random()*1.8) + 's';
+    s.style.animationDelay = (Math.random()*0.9) + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 5400);
+  }
+}
+
+function showScreen(id){
+  ['startScreen','gameScreen','endScreen'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id));
+}
+
+function buildScene(L){
+  const sc = document.getElementById('scene');
+  sc.className = 'scene ' + L.cls;
+  let html = `<div class="scene-main"><span class="spin">${L.emoji}</span></div>`;
+  const c = PT[L.cls];
+  for (let i = 0; i < c.n; i++){
+    const dur = (c.dmin + Math.random()*(c.dmax - c.dmin)).toFixed(2);
+    const delay = (Math.random()*1.6).toFixed(2);
+    const left = rnd(92) + 2;
+    const col = c.col ? `color:${c.col};font-weight:800;` : '';
+    html += `<span class="pt ${c.mode}" style="left:${left}%;font-size:${c.size + rnd(8)}px;animation-duration:${dur}s;animation-delay:${delay}s;${col}">${c.set[i % c.set.length]}</span>`;
+  }
+  sc.innerHTML = html;
+}
+
+function promptText(){
+  const L = LEVELS[idx];
+  return phase === 'story' ? L.lines.join(' ') : phase === 'pick' ? L.ask : L.praise + ' ' + L.fact;
+}
+
+function renderCards(){
+  const line = document.getElementById('cardsLine');
+  let html = '<span class="clabel">🏛️ 文明卡片</span>';
+  LEVELS.forEach((L,i) => {
+    if (collected.indexOf(i) >= 0) html += `<span class="cslot got">${L.emoji}<span class="cn">${L.card}</span></span>`;
+    else html += `<span class="cslot">❓<span class="cn">？？？</span></span>`;
+  });
+  line.innerHTML = html;
+}
+
+function showPhase(p){
+  gen++;                     /* 停掉上一段的连读 */
+  phase = p; answered = false;
+  const L = LEVELS[idx];
+  const tag = document.getElementById('phaseTag');
+  const hint = document.getElementById('hintText');
+  const opts = document.getElementById('opts');
+  const area = document.getElementById('collectArea');
+  const stage = document.getElementById('stage');
+  const btn = document.getElementById('nextBtn');
+  area.classList.add('hidden'); area.innerHTML = '';
+  opts.innerHTML = '';
+  document.getElementById('msg').textContent = '';
+  if (p === 'story'){
+    tag.textContent = '🎬 看剧场';
+    hint.textContent = '小观众坐好啦，历史小剧场开演咯 🔊';
+    btn.textContent = '听完啦，去选卡片 👉';
+    btn.classList.remove('hidden');
+    opts.classList.add('hidden');
+    stage.classList.remove('hidden');
+    playStory();
+  } else if (p === 'pick'){
+    tag.textContent = '🃏 选卡片';
+    hint.textContent = `【${L.name}】${L.ask} 点一点 👇`;
+    btn.classList.add('hidden');
+    stage.classList.add('hidden');
+    opts.classList.remove('hidden');
+    shuffle(L.opts).forEach(o => {
+      const b = document.createElement('button');
+      b.className = 'opt';
+      b.innerHTML = `<div class="emj">${o.e}</div><div class="nm">${o.n}</div>`;
+      b.onclick = () => pick(b, o);
+      opts.appendChild(b);
+    });
+    speak(L.ask);
+  } else {
+    tag.textContent = '🎴 收卡片';
+    hint.textContent = '🎉 恭喜收下这张文明卡片！';
+    stage.classList.add('hidden');
+    area.innerHTML = `<div class="civcard"><div class="civ-emj">${L.emoji}</div><div class="civ-nm">${L.card}</div></div>
+                      <div class="civ-fact">💡 ${L.fact}</div>`;
+    area.classList.remove('hidden');
+    opts.classList.add('hidden');
+    btn.textContent = idx === TOTAL - 1 ? '看结果 🎉' : '下一关 👉';
+    btn.classList.remove('hidden');
+    speak(L.praise + ' ' + L.fact);
+  }
+}
+
+function renderRound(){
+  answered = false; wrongCount = 0;
+  const L = LEVELS[idx];
+  document.getElementById('roundTag').textContent = `第 ${idx+1} 关 / 共 ${TOTAL} 关`;
+  document.getElementById('starsLine').textContent = '⭐'.repeat(idx);
+  document.getElementById('msg').textContent = '';
+  buildScene(L);
+  renderCards();
+  showPhase('story');
+}
+
+function pick(btn, o){
+  if (answered) return;
+  const L = LEVELS[idx];
+  if (o.e === L.ans){
+    answered = true;
+    btn.classList.add('ok');
+    collected.push(idx);
+    cheer();
+    confettiRain();
+    document.getElementById('msg').textContent = '⭐ ' + L.praise;
+    document.getElementById('starsLine').textContent = '⭐'.repeat(idx + 1);
+    renderCards();
+    speak('答对啦！' + L.praise);
+    setTimeout(() => showPhase('collect'), 1900);
+  } else {
+    wrongCount++;
+    btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
+    softWrong();
+    if (wrongCount >= 2){
+      document.getElementById('msg').textContent = '💡 小提示：' + L.hint;
+      speak('没关系，再试一次。小提示：' + L.hint);
+    } else {
+      document.getElementById('msg').textContent = '再想一想，你可以的 💪';
+      speak('再想一想哦，你可以的！');
+    }
+  }
+}
+
+function startGame(){
+  idx = 0; collected = [];
+  showScreen('gameScreen');
+  renderRound();
+}
+
+function finish(){
+  showScreen('endScreen');
+  gen++;
+  confettiRain();
+  cheer(); setTimeout(cheer, 380);
+  const album = document.getElementById('endAlbum');
+  album.innerHTML = LEVELS.map(L => `<span class="end-card"><span class="emj">${L.emoji}</span><span class="nm">${L.card}</span></span>`).join('');
+  speak('恭喜你！收齐了六张文明卡片，你是最棒的小小历史家！造纸术、指南针、活字印刷，都是中国的四大发明哦。快告诉爸爸，给你加一颗星！');
+}
+
+document.getElementById('startBtn').onclick = startGame;
+document.getElementById('againBtn').onclick = startGame;
+document.getElementById('nextBtn').onclick = () => {
+  if (phase === 'story'){ showPhase('pick'); }
+  else if (phase === 'collect'){
+    idx++;
+    if (idx >= TOTAL) finish(); else renderRound();
+  }
+};
+document.getElementById('hearBtn').onclick = () => {
+  if (phase === 'story') playStory(); else speak(promptText());
+};
+document.getElementById('hintText').onclick = () => {
+  if (phase === 'story') playStory(); else speak(promptText());
+};
+document.getElementById('scene').onclick = () => {
+  if (phase === 'story') playStory(); else speak(promptText());
+};
+</script>
+</body>
+</html>

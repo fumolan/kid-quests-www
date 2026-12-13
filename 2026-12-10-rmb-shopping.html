@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>认识人民币 · 商店买东西</title>
+<style>
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  html,body { height:100%; }
+  body { margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:linear-gradient(180deg,#ffe3c2 0%,#fff3d6 55%,#fffbe8 100%);
+         display:flex; align-items:center; justify-content:center; user-select:none; touch-action:manipulation; overflow:hidden; }
+  .card { text-align:center; width:96%; max-width:640px; padding:18px; }
+  .title { font-size:30px; color:#8a3e00; font-weight:800; margin:6px 0 2px; }
+  .sub { color:#b07940; font-size:15px; margin:4px 0 20px; }
+  .round-tag { display:inline-block; background:#ffffffcc; color:#8a3e00; font-weight:700; font-size:19px; padding:8px 20px; border-radius:999px; box-shadow:0 3px 10px rgba(138,62,0,.12); }
+  .phase-tag { display:inline-block; margin-left:8px; background:#fff3bf; color:#a05a00; font-weight:800; font-size:17px; padding:8px 16px; border-radius:999px; }
+  .hear { font-size:42px; margin:8px 0 0; background:none; border:none; cursor:pointer; }
+  .hint { color:#b07940; font-size:17px; margin:4px 0 12px; font-weight:700; }
+  .shelf { display:inline-flex; align-items:center; gap:16px; background:#fff; border:4px solid #ffd8a8; border-radius:22px; padding:12px 20px; box-shadow:0 5px 14px rgba(138,62,0,.10); cursor:pointer; }
+  .item-emoji { font-size:60px; line-height:1; }
+  .item-emoji.got { animation:gotup .6s; }
+  .price-tag { background:#ffd43b; color:#8a3e00; font-weight:900; font-size:24px; padding:10px 18px 10px 26px; border-radius:14px; transform:rotate(-4deg); position:relative; box-shadow:0 4px 0 #e8b400; white-space:nowrap; }
+  .price-tag::before { content:''; position:absolute; top:8px; left:8px; width:10px; height:10px; border-radius:50%; background:#fffbe8; }
+  .wallet-label { color:#b07940; font-size:15px; font-weight:700; margin:10px 0 6px; }
+  .bills { display:flex; gap:14px; justify-content:center; align-items:center; flex-wrap:wrap; margin-top:4px; }
+  .bill { width:168px; height:80px; padding:0; border:none; background:transparent; border-radius:10px; cursor:pointer; box-shadow:0 6px 14px rgba(138,62,0,.18); }
+  .bill.sm { width:140px; height:67px; }
+  .bill.coin { width:88px; height:88px; }
+  .bill.coin.sm { width:67px; height:67px; }
+  .bill svg { display:block; width:100%; height:100%; border-radius:10px; }
+  .bill.ok { outline:5px solid #37c978; outline-offset:1px; animation:pop .45s; }
+  .bill.no { animation:shake .4s; outline:4px solid #ff6b6b; outline-offset:1px; }
+  .tray { display:none; margin:12px auto 0; max-width:600px; border:3px dashed #ffd8a8; border-radius:18px; padding:6px 10px 10px; background:#ffffffaa; }
+  .tray.on { display:block; }
+  .tray-label { color:#b07940; font-size:13px; font-weight:700; margin-bottom:4px; }
+  .tray-bills { display:flex; gap:10px; justify-content:center; align-items:center; flex-wrap:wrap; min-height:8px; }
+  .paid-line { color:#8a3e00; font-size:22px; font-weight:900; margin-top:12px; min-height:30px; }
+  .caption { font-size:21px; color:#8a3e00; font-weight:800; min-height:32px; margin-top:12px; }
+  .stars-line { font-size:28px; min-height:38px; margin-top:6px; }
+  .big { font-size:2rem; padding:16px 50px; border-radius:999px; border:none; background:#e8590c; color:#fff; font-weight:800; box-shadow:0 6px 0 #b54508; cursor:pointer; }
+  .big:active { transform:translateY(4px); box-shadow:0 2px 0 #b54508; }
+  .end-emoji { font-size:62px; }
+  .end-stars { font-size:42px; margin:10px 0; }
+  .end-msg { font-size:20px; color:#8a3e00; font-weight:700; margin-bottom:24px; line-height:1.55; }
+  .hidden { display:none; }
+  .confetti { position:fixed; top:-40px; font-size:28px; animation:fall linear forwards; pointer-events:none; z-index:9; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(360deg); } }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.25)} 100%{transform:scale(1)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+  @keyframes gotup { 0%{transform:translateY(0)} 40%{transform:translateY(-26px) scale(1.2)} 100%{transform:translateY(0)} }
+</style>
+</head>
+<body>
+<div class="card" id="startScreen">
+  <div class="end-emoji">🛒</div>
+  <h1 class="title">认识人民币 · 商店买东西</h1>
+  <p class="sub">认一认钱 💰 · 买东西付款 🛍️ · 凑钱组合付款 🧮，12 关赢 ⭐</p>
+  <p class="hint">🔊 全程有声音 · 点一点题目可以再听一遍</p>
+  <button class="big" id="startBtn">开始闯关</button>
+</div>
+
+<div class="card hidden" id="gameScreen">
+  <div><span class="round-tag" id="roundTag">第 1 关 / 共 12 关</span><span class="phase-tag" id="phaseTag">💰 认一认</span></div>
+  <button class="hear" id="hearBtn" title="再听一次">🔊</button>
+  <div id="askArea"></div>
+  <p class="hint" id="hintText"></p>
+  <div class="wallet-label" id="walletLabel">👛 你的钱包</div>
+  <div class="bills" id="bills"></div>
+  <div class="paid-line" id="paidLine"></div>
+  <div class="tray" id="tray"><div class="tray-label">🧾 收银台 · 点这里付过的钱可以拿回来</div><div class="tray-bills" id="trayBills"></div></div>
+  <div class="caption" id="caption"></div>
+  <div class="stars-line" id="starsLine"></div>
+</div>
+
+<div class="card hidden" id="endScreen">
+  <div class="end-emoji">🎉</div>
+  <div class="end-stars">⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐</div>
+  <p class="end-msg">闯关成功！东西全都买到啦！快告诉爸爸：<br>“我会认钱、会凑钱买东西啦！给我加 1 颗星 ⭐”</p>
+  <button class="big" id="againBtn">再玩一次</button>
+</div>
+
+<script>
+/* 人民币：按真实票面主色配色，帮娃建立「颜色+数字」的双重记忆；票面图案为自绘简化纹样（玩具钱风格） */
+const DENOMS = {
+  0.5: { coin:true,     name:'5角', c:'#b8860b', bg:'#f7e7bc', deep:'#8a6508', light:'#fff3cd' },  /* 5角 · 金色硬币 */
+  1:   { motif:'orchid', name:'1元', c:'#6f7d1f', bg:'#eef0cc', deep:'#4e5a12', light:'#f7f8e4' },  /* 1元 · 橄榄绿 */
+  5:   { motif:'tai',    name:'5元', c:'#5f3dc4', bg:'#e9e2ff', deep:'#3f2496', light:'#f3efff' },  /* 5元 · 紫色   */
+  10:  { motif:'gorge',  name:'10元', c:'#1463a5', bg:'#ddeafa', deep:'#0b4a80', light:'#ecf4fc' },  /* 10元 · 蓝色  */
+  20:  { motif:'guilin', name:'20元', c:'#c4460d', bg:'#ffe2cf', deep:'#8f3006', light:'#fff0e4' }   /* 20元 · 棕橙色 */
+};
+const ALL = [1,5,10,20];
+
+/* 第 1-5 关 认一认；第 6-7 关 单张付款；第 8-12 关 组合付款（凑钱，含角） */
+const PHASE_A = [1,5,10,20,0.5].map(v => ({ kind:'find', v }));
+const PHASE_B = [
+  { kind:'buy', item:{ e:'🍦', zh:'冰淇淋', price:5 } },
+  { kind:'buy', item:{ e:'🍭', zh:'棒棒糖', price:1 } }
+];
+const PHASE_C = [
+  { kind:'combo', item:{ e:'🎈', zh:'气球',     price:6   }, need:[5,1],       distract:[10] },
+  { kind:'combo', item:{ e:'🚗', zh:'小汽车',   price:12  }, need:[10,1,1],    distract:[5] },
+  { kind:'combo', item:{ e:'🍪', zh:'小饼干',   price:2.5 }, need:[1,1,0.5],   distract:[5] },
+  { kind:'combo', item:{ e:'🧃', zh:'果汁',     price:7.5 }, need:[5,1,1,0.5], distract:[10] },
+  { kind:'combo', item:{ e:'🧸', zh:'小熊玩偶', price:13  }, need:[10,1,1,1],  distract:[5,20] }
+];
+const DECK = PHASE_A.concat(PHASE_B, PHASE_C);
+const TOTAL = DECK.length;
+
+let idx = 0, answered = false, paidTotal = 0, ac = null, current = {};
+const useTTS = 'speechSynthesis' in window;
+if (useTTS) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+
+function shuffle(a){ const x = a.slice(); for (let i = x.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [x[i],x[j]] = [x[j],x[i]]; } return x; }
+
+function tone(freq, delay, dur, type, vol){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }catch(e){}
+}
+function cheer(){ tone(523,0,.14); tone(659,.13,.14); tone(784,.26,.22); }
+function cashDing(){ tone(988,0,.10,'square',.14); tone(1319,.11,.24); }   /* 收银台「叮咚」 */
+function coinTick(){ tone(1047,0,.08,'triangle',.15); }                    /* 点一张钱「叮」 */
+function softWrong(){ tone(233,0,.22,'triangle',.12); }
+
+function speak(text){
+  if (!useTTS || !text) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN'; u.rate = 0.75; u.pitch = 1.05;
+  const vs = speechSynthesis.getVoices();
+  const v = vs.find(x => /^zh[-_]CN/i.test(x.lang)) || vs.find(x => x.lang && x.lang.indexOf('zh') === 0);
+  if (v) u.voice = v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+function confettiRain(){
+  const set = ['⭐','🎉','🎈','💖','✨','💰'];
+  for (let i = 0; i < 24; i++){
+    const s = document.createElement('span');
+    s.className = 'confetti'; s.textContent = set[i % set.length];
+    s.style.left = (Math.random()*100) + 'vw';
+    s.style.animationDuration = (2.2 + Math.random()*1.8) + 's';
+    s.style.animationDelay = (Math.random()*0.9) + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 5400);
+  }
+}
+
+function showScreen(id){
+  ['startScreen','gameScreen','endScreen'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id));
+}
+
+/* 金额怎么说：0.5 → 5角；2.5 → 2元5角 */
+function fmt(v){ if (v === 0.5) return '5角'; if (v % 1 === 0) return v + '元'; return Math.floor(v) + '元5角'; }
+function nmOf(v){ return v === 0.5 ? '5角硬币' : v + '元'; }
+
+let svgUid = 0;
+function serial(prefix){ let s = ''; for (let i = 0; i < 7; i++) s += Math.floor(Math.random()*10); return prefix + s; }
+
+/* 票面中央的简化纹样：1元兰花 / 5元高山 / 10元江峡 / 20元喀斯特小山（玩具钱风格） */
+function motifSVG(type, c, deep, light){
+  if (type === 'orchid') return '<g>' + [0,72,144,216,288].map(a => `<ellipse cx="0" cy="-11" rx="4.5" ry="8.5" transform="rotate(${a})" fill="${c}" opacity=".8"/>`).join('') + `<circle r="3.5" fill="${deep}"/></g>`;
+  if (type === 'tai') return `<circle cx="16" cy="-14" r="4.5" fill="#e8a33d"/><path d="M-25 15 L-10 -11 L0 3 L12 -15 L25 15 Z" fill="${c}" opacity=".85"/><path d="M12 -15 L16 -8 L8 -8 Z" fill="#ffffff" opacity=".85"/><path d="M-25 16 h50" stroke="${deep}" stroke-width="1.5" opacity=".45"/>`;
+  if (type === 'gorge') return `<path d="M-25 16 L-25 -14 L-10 -6 L-10 16 Z" fill="${c}" opacity=".85"/><path d="M25 16 L25 -16 L10 -8 L10 16 Z" fill="${c}" opacity=".6"/><path d="M-10 12 q5 -3 10 0 t10 0" stroke="${light}" stroke-width="2" fill="none"/><path d="M-10 7 q5 -3 10 0 t10 0" stroke="${light}" stroke-width="1.2" fill="none" opacity=".7"/>`;
+  return `<path d="M-25 13 q7 -20 15 0 Z" fill="${c}" opacity=".85"/><path d="M-10 13 q8 -26 17 0 Z" fill="${c}" opacity=".6"/><path d="M8 13 q6 -16 13 0 Z" fill="${c}" opacity=".8"/><path d="M-25 15 h50" stroke="${light}" stroke-width="1.5" opacity=".85"/><path d="M-18 18 h10 M2 18 h14" stroke="${light}" stroke-width="1" opacity=".6"/>`;
+}
+
+/* 底纹细波浪线（格洛里希风格） */
+function wavesSVG(c){
+  let s = '';
+  for (let i = 0; i < 8; i++){
+    const y = 9 + i*11.5;
+    s += `<path d="M4 ${y} q 25 -6 50 0 t 50 0 t 50 0 t 50 0" stroke="${c}" stroke-width="1" fill="none" opacity=".13"/>`;
+  }
+  return s;
+}
+
+function billSVG(v){
+  const d = DENOMS[v];
+  const uid = ++svgUid;
+  if (d.coin) return coinSVG(uid);
+  const sn1 = serial('PL'), sn2 = serial('GB');
+  return `<svg viewBox="0 0 210 100" role="img" aria-label="一张${nmOf(v)}纸币">
+    <defs><linearGradient id="bg${uid}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${d.light}"/><stop offset="1" stop-color="${d.bg}"/></linearGradient></defs>
+    <rect width="210" height="100" rx="8" fill="url(#bg${uid})" stroke="${d.c}" stroke-width="2.5"/>
+    <rect x="4.5" y="4.5" width="201" height="91" rx="5.5" fill="none" stroke="${d.c}" stroke-width="1" opacity=".6"/>
+    ${wavesSVG(d.c)}
+    <rect x="117" y="6" width="3.5" height="88" fill="${d.c}" opacity=".3"/>
+    <text x="14" y="17" font-size="10" font-weight="700" fill="${d.deep}" letter-spacing="2" font-family="'Songti SC','STSong','SimSun',serif">中国人民银行</text>
+    <text x="196" y="17" font-size="11" font-weight="900" fill="${d.c}" text-anchor="end">${v}</text>
+    <text x="14" y="28.5" font-size="6.5" fill="#c0392b" font-family="Menlo,Consolas,monospace" letter-spacing="1">${sn1}</text>
+    <text x="14" y="36" font-size="6.5" fill="#5a4632" font-family="Menlo,Consolas,monospace" letter-spacing="1">${sn2}</text>
+    <ellipse cx="72" cy="61" rx="25" ry="24" fill="${d.light}" stroke="${d.c}" stroke-width="1.4"/>
+    <g transform="translate(72,61)">${motifSVG(d.motif, d.c, d.deep, d.light)}</g>
+    <text x="12" y="92" font-size="23" font-weight="900" fill="${d.deep}">${v}</text>
+    <text x="146" y="64" font-size="16" font-weight="700" fill="${d.deep}" font-family="'Songti SC','STSong','SimSun',serif">圆</text>
+    <text x="140" y="76" font-size="6.5" fill="${d.c}" letter-spacing="2.5">YUAN</text>
+    <text x="186" y="82" font-size="30" font-weight="900" fill="${d.c}" opacity=".22" text-anchor="middle">${v}</text>
+    <circle cx="184" cy="27" r="6" fill="#d0342c" opacity=".9"/>
+    <text x="184" y="30" font-size="7" fill="#ffffff" text-anchor="middle">★</text>
+  </svg>`;
+}
+
+function coinSVG(uid){
+  const petals = [0,45,90,135,180,225,270,315].map(a => `<ellipse cx="50" cy="26" rx="4.5" ry="9" transform="rotate(${a} 50 45)" fill="#c9971e" opacity=".85"/>`).join('');
+  return `<svg viewBox="0 0 100 100" role="img" aria-label="一枚5角硬币">
+    <defs><radialGradient id="cg${uid}" cx="0.35" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#ffeeb0"/><stop offset="1" stop-color="#d9a422"/></radialGradient></defs>
+    <circle cx="50" cy="50" r="47" fill="url(#cg${uid})" stroke="#a87b12" stroke-width="3"/>
+    <circle cx="50" cy="50" r="38" fill="none" stroke="#a87b12" stroke-width="1.5" opacity=".6" stroke-dasharray="2 3"/>
+    ${petals}
+    <circle cx="50" cy="45" r="5.5" fill="#a87b12"/>
+    <text x="50" y="80" font-size="15" font-weight="900" fill="#7a5a0e" text-anchor="middle">5角</text>
+    <text x="50" y="90" font-size="5.5" fill="#8a6508" letter-spacing="1.5" text-anchor="middle">WU JIAO</text>
+  </svg>`;
+}
+
+/* 造一张仿真纸币/硬币按钮 */
+function billBtn(v, small){
+  const b = document.createElement('button');
+  b.className = 'bill' + (small ? ' sm' : '') + (DENOMS[v].coin ? ' coin' : '');
+  b.dataset.v = v;
+  b.setAttribute('aria-label', nmOf(v));
+  b.innerHTML = billSVG(v);
+  return b;
+}
+
+function instruction(r){
+  if (r.kind === 'find') return r.v === 0.5 ? '请找出5角硬币' : `请找出${r.v}元`;
+  if (r.kind === 'buy')  return `${r.item.zh}要${fmt(r.item.price)}，请拿出${fmt(r.item.price)}付钱吧`;
+  return `${r.item.zh}要${fmt(r.item.price)}，请点出${fmt(r.item.price)}来付钱吧`;
+}
+
+function startGame(){
+  idx = 0;
+  showScreen('gameScreen');
+  renderRound();
+}
+
+function renderRound(){
+  answered = false; paidTotal = 0;
+  const r = DECK[idx];
+  current = { kind:r.kind, item:r.item, v:r.v, ans:(r.kind === 'find' ? r.v : r.item.price), replay:instruction(r) };
+
+  document.getElementById('roundTag').textContent = `第 ${idx+1} 关 / 共 ${TOTAL} 关`;
+  document.getElementById('starsLine').textContent = '⭐'.repeat(idx);
+  document.getElementById('caption').textContent = '';
+  document.getElementById('paidLine').textContent = '';
+  document.getElementById('tray').classList.toggle('on', r.kind === 'combo');
+  document.getElementById('trayBills').innerHTML = '';
+
+  const phase = document.getElementById('phaseTag');
+  const ask = document.getElementById('askArea');
+  const hint = document.getElementById('hintText');
+  const wlabel = document.getElementById('walletLabel');
+  const box = document.getElementById('bills');
+  box.innerHTML = '';
+
+  if (r.kind === 'find'){
+    phase.textContent = '💰 认一认';
+    ask.innerHTML = '<div class="item-emoji">👂</div>';
+    hint.textContent = `听！请找出 ${nmOf(r.v)}，点一点 👇`;
+    wlabel.textContent = '👛 点一张对的钱';
+    const pool = [1,5,10,20,0.5];
+    const others = shuffle(pool.filter(x => x !== r.v)).slice(0, 2);
+    shuffle([r.v].concat(others)).forEach(v => {
+      const b = billBtn(v);
+      b.onclick = () => pickBill(b, v);
+      box.appendChild(b);
+    });
+  } else {
+    /* 买东西 / 组合付款：货架 + 黄色价签，点货架重听 */
+    phase.textContent = r.kind === 'buy' ? '🛍️ 付钱买东西' : '🧮 组合付款';
+    ask.innerHTML = '';
+    const shelf = document.createElement('div');
+    shelf.className = 'shelf'; shelf.id = 'shelf';
+    shelf.innerHTML = `<div class="item-emoji" id="itemEmoji">${r.item.e}</div><div class="price-tag" id="priceTag">${fmt(r.item.price)}</div>`;
+    shelf.onclick = () => speak(current.replay);
+    ask.appendChild(shelf);
+    hint.textContent = r.kind === 'buy'
+      ? `${r.item.zh}要 ${fmt(r.item.price)}，从钱包里点一张 ${fmt(r.item.price)} 👇`
+      : `${r.item.zh}要 ${fmt(r.item.price)}，一张一张点，付到正好 👇`;
+    wlabel.textContent = r.kind === 'buy'
+      ? '👛 点一张对的钱付钱'
+      : '👛 点一张付一张 · 点收银台里的钱可以拿回来';
+
+    if (r.kind === 'buy'){
+      const others = shuffle(ALL.filter(x => x !== r.item.price)).slice(0, 2);
+      shuffle([r.item.price].concat(others)).forEach(v => {
+        const b = billBtn(v);
+        b.onclick = () => pickBill(b, v);
+        box.appendChild(b);
+      });
+    } else {
+      /* 组合付款：钱包里有正好的钱 + 大票干扰，付多了点收银台拿回来 */
+      shuffle(r.need.concat(r.distract)).forEach(v => {
+        const b = billBtn(v, true);
+        b.onclick = () => comboTap(b);
+        box.appendChild(b);
+      });
+    }
+  }
+  setTimeout(() => speak(current.replay), 500);
+}
+
+function pickBill(btn, chosen){
+  if (answered) return;
+  if (chosen === current.ans){
+    answered = true;
+    btn.classList.add('ok');
+    winRound(btn);
+  } else {
+    btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no');
+    softWrong();
+    if (current.kind === 'find') speak(`再听一次哦，请找出${nmOf(current.v)}`);
+    else speak(`再看看哦，${current.item.zh}要${fmt(current.item.price)}`);
+    setTimeout(() => speak(current.replay), 1500);
+  }
+}
+
+/* 组合付款：钱包点一张进收银台；收银台点一张拿回来；正好成功，超了温和提醒 */
+function comboTap(btn){
+  if (answered) return;
+  if (btn.closest('#trayBills')){
+    document.getElementById('bills').appendChild(btn);
+    tone(660,0,.08,'triangle',.12);
+    updatePaid();
+    return;
+  }
+  document.getElementById('trayBills').appendChild(btn);
+  coinTick();
+  const sum = updatePaid();
+  const price = current.item.price;
+  if (sum === price){
+    answered = true;
+    const e = document.getElementById('itemEmoji');
+    if (e) e.classList.add('got');
+    winRound(null);
+  } else if (sum > price){
+    softWrong();
+    speak(`哎呀，付多啦，已经${fmt(sum)}。点收银台里的钱拿回来，付到${fmt(price)}正好`);
+  } else {
+    speak(fmt(sum));
+  }
+}
+
+function updatePaid(){
+  let sum = 0;
+  document.querySelectorAll('#trayBills .bill').forEach(b => sum += parseFloat(b.dataset.v));
+  paidTotal = sum;
+  document.getElementById('paidLine').textContent = `🧮 已付 ${fmt(sum)}`;
+  return sum;
+}
+
+function winRound(btn){
+  const it = current.item;
+  let cap = '', say = '';
+  if (current.kind === 'find'){ cap = `对啦，这就是 ${nmOf(current.v)}！`; say = `答对啦，这是${nmOf(current.v)}`; }
+  else if (current.kind === 'buy'){ cap = `${it.e} 付好 ${fmt(it.price)}，${it.zh}买到了！`; say = `付好啦，${it.zh}买到了`; }
+  else { cap = `正好 ${fmt(it.price)}，${it.zh}买到了！`; say = `正好${fmt(it.price)}，${it.zh}买到了`; }
+
+  if (current.kind === 'find') cheer();
+  else cashDing();
+  document.getElementById('caption').textContent = cap;
+  document.getElementById('starsLine').textContent = '⭐'.repeat(idx + 1);
+  speak(say);
+  if (btn) setTimeout(cheer, 420);
+  setTimeout(() => { idx++; if (idx >= TOTAL) finish(); else renderRound(); }, 1900);
+}
+
+function finish(){
+  showScreen('endScreen');
+  confettiRain();
+  cheer(); setTimeout(cheer, 380);
+  speak('太厉害啦，你会自己凑钱买东西啦，你是购物小能手！');
+}
+
+document.getElementById('startBtn').onclick = startGame;
+document.getElementById('againBtn').onclick = startGame;
+document.getElementById('hearBtn').onclick = () => speak(current.replay);
+</script>
+</body>
+</html>
